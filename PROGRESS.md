@@ -377,8 +377,8 @@ cooperation between them. First, finding the way there.
       network, found by A* over sections driven one way
 - [x] core: `SectionLocation`, `RoadNetworkRoute`, and the pathfinder: two
       free points → the shortest route. With tests
-- [ ] turn penalty: of equally short routes, the one with fewer turns wins.
-      Rule decided when planned
+- [x] turn penalty: of equally short routes, the one with fewer turns wins.
+      Proportional to the angle at the node, left dearer than right
 
 ## Backlog
 

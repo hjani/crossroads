@@ -7,6 +7,7 @@ import {
 import type { RoadNetwork } from "../network/RoadNetwork";
 import type { NodeId, SectionId, SectionLocation } from "../network/types";
 import { MinHeap } from "./minHeap";
+import { turnCost } from "./turnCost";
 
 /**
  * A section driven one way: `+1` runs `from → to`, `−1` runs `to → from`,
@@ -33,23 +34,24 @@ export interface RoadNetworkRoute {
 }
 
 /**
- * The shortest route between two free points, each snapped to the nearest
+ * The cheapest route between two free points, each snapped to the nearest
  * location on any section, however far away. Null on an empty network, or
  * when the two lie on parts of it that don't connect.
  *
  * A* over sections driven one way (`docs/routing.md`, Search):
  *
- * - a state: a step, costing the meters from the start to the node it runs
- *   into
+ * - a state: a step, costing what it takes from the start to the node it
+ *   runs into
  * - start: both ways along its section, `length − s` toward `to`, `s` toward
  *   `from`
- * - from a node: into every other section meeting it, costing its length →
- *   never a U-turn
+ * - from a node: into every other section meeting it, costing its length and
+ *   the turn into it (`turnCost`) → never a U-turn
  * - the goal: an entry of its own, reached along its section from the node
  *   behind it — or from the start, when it lies ahead on the same section
  * - estimate: the straight line from the node ahead to the goal; no section
- *   is shorter than the line between its ends → never more than the real
- *   cost → the goal taken off the heap first is reached shortest
+ *   is shorter than the line between its ends, no turn costs less than
+ *   nothing → never more than the real cost → the goal taken off the heap
+ *   first is reached cheapest
  */
 export function findRoute(
   network: RoadNetwork,
@@ -79,15 +81,23 @@ export function findRoute(
   const startSection = network.getSection(start.section);
   for (const sign of [1, -1] as const) {
     const step = { section: start.section, sign };
+    const ahead = sign === 1 ? startSection.length - start.s : start.s;
     reach({
       step,
-      cost: sign === 1 ? startSection.length - start.s : start.s,
+      length: ahead,
+      cost: ahead,
       previous: null,
       atGoal: false,
     });
     const toGoal = sign * (goal.s - start.s);
     if (start.section === goal.section && toGoal >= 0) {
-      reach({ step, cost: toGoal, previous: null, atGoal: true });
+      reach({
+        step,
+        length: toGoal,
+        cost: toGoal,
+        previous: null,
+        atGoal: true,
+      });
     }
   }
 
@@ -98,7 +108,7 @@ export function findRoute(
         start,
         goal,
         steps: stepsTo(arrival),
-        length: arrival.cost,
+        length: arrival.length,
       };
     }
     const key = keyOf(arrival.step);
@@ -115,13 +125,16 @@ export function findRoute(
       const section = network.getSection(next);
       const sign = section.from === node ? 1 : -1;
       const step = { section: next, sign } as const;
+      const turn = turnCost(network, arrival.step, step);
       // Before the settled check: the start's own steps are settled from the
       // start, not from this node, so the goal on the start's section would
       // otherwise never be reached by coming back round.
       if (next === goal.section) {
+        const toGoal = sign === 1 ? goal.s : section.length - goal.s;
         reach({
           step,
-          cost: arrival.cost + (sign === 1 ? goal.s : section.length - goal.s),
+          length: arrival.length + toGoal,
+          cost: arrival.cost + turn + toGoal,
           previous: arrival,
           atGoal: true,
         });
@@ -129,7 +142,8 @@ export function findRoute(
       if (!settled.has(keyOf(step))) {
         reach({
           step,
-          cost: arrival.cost + section.length,
+          length: arrival.length + section.length,
+          cost: arrival.cost + turn + section.length,
           previous: arrival,
           atGoal: false,
         });
@@ -143,9 +157,11 @@ export function findRoute(
 interface Arrival {
   readonly step: RouteStep;
   /**
-   * Meters from the start to the node the step runs into, or to the goal
-   * when `atGoal`.
+   * Meters driven from the start to the node the step runs into, or to the
+   * goal when `atGoal`.
    */
+  readonly length: number;
+  /** What the search ranks by: `length`, plus the turn costs on the way. */
   readonly cost: number;
   /** The arrival this one came from; null for a step from the start. */
   readonly previous: Arrival | null;

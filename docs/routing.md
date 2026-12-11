@@ -46,7 +46,8 @@
 
 ## Search
 
-- Shortest by length. Several equally short → any one of them.
+- Cheapest by cost: length plus turn costs. Several equally cheap → any one
+  of them.
 - A*, over sections driven one way, not over nodes.
   - → a cost can depend on how a node was reached, not only on the node.
 - Start: both ways along its section, each costing the part up to the node
@@ -66,7 +67,22 @@
     the sections meeting it.
 - Estimate: the straight-line distance to the goal.
   - Never more than the real cost: no section is shorter than the straight
-    line between its ends → the route found is a shortest one.
+    line between its ends, and no turn costs less than nothing → the route
+    found is a cheapest one.
+- The route's length is meters driven, without turn costs.
+
+## Turn cost
+
+- Added at each node a route passes: meters of detour a turn is worth.
+  - → of routes about equally long, the one with fewer turns wins; in a
+    grid, one turn rather than a staircase.
+- `φ`: the signed angle from the heading arriving at the node to the
+  heading leaving it, positive to the right (as `docs/lanes.md`, Turn).
+  - Headings at the node, along the tangent → a smooth join turns 0°.
+- Proportional to `|φ|`: 20 m per 90° to the right, 40 m to the left.
+  - Left dearer: right-hand traffic, a left turn crosses the oncoming lanes.
+- One function decides it; the search only adds what it returns.
+- No cost at the start or the goal: no turn is made there.
 
 ## Relationship to other modules
 

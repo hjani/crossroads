@@ -100,6 +100,26 @@ export function dot(u: Vec2, v: Vec2): number {
 }
 
 /**
+ * The signed angle from heading `h` to heading `e`, in radians, −π..π,
+ * positive to the right.
+ *
+ * `θ` the angle from `h` to `e`, positive toward the right of `h`,
+ * `r = (−h.z, h.x)` (as `offsetLine`):
+ *
+ * - `r ⊥ h`, `|r| = |h|`
+ * - `h · e = |h|·|e|·cos θ`
+ * - `r · e = h.x·e.z − h.z·e.x = |h|·|e|·sin θ`
+ * - `atan2` takes the sine and cosine scaled alike:
+ *
+ *       φ = atan2(h.x·e.z − h.z·e.x, h · e)
+ *
+ * - → neither needs to be a unit vector
+ */
+export function turnAngle(h: Vec2, e: Vec2): number {
+  return Math.atan2(h.x * e.z - h.z * e.x, dot(h, e));
+}
+
+/**
  * The area a closed ring of points encloses, by the shoelace formula:
  * positive when it runs from +x toward +z, negative the other way round.
  */

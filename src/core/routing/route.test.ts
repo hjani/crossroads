@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Vec2 } from "../geometry/point";
 import { pointOnLine } from "../geometry/lineGeometry";
 import { RoadNetwork } from "../network/RoadNetwork";
-import type { Section } from "../network/types";
+import type { NodeId, Section } from "../network/types";
 import { addStraight, TEST_ROAD_PROFILE } from "../testSupport";
 import { findRoute } from "./route";
 
@@ -18,6 +18,45 @@ function pointAlong(network: RoadNetwork, section: Section, s: number): Vec2 {
     section.centerlineGeometry,
     s / section.length,
   );
+}
+
+/**
+ * A grid of straights, `blocks` × `blocks` blocks of 100 m from the origin
+ * toward +x and +z, each street built toward +x or +z. Returns its streets
+ * by their corners, `"i,j"` at `(100·i, 100·j)`.
+ */
+function gridOfBlocks(
+  network: RoadNetwork,
+  blocks: number,
+): (from: string, to: string) => Section {
+  const corners = new Map<string, NodeId>();
+  const streets = new Map<string, Section>();
+  const add = (i: number, j: number, di: number, dj: number): void => {
+    const from = `${i},${j}`;
+    const to = `${i + di},${j + dj}`;
+    const street = addStraight(
+      network,
+      corners.get(from) ?? vec(100 * i, 100 * j),
+      corners.get(to) ?? vec(100 * (i + di), 100 * (j + dj)),
+    );
+    corners.set(from, street.from);
+    corners.set(to, street.to);
+    streets.set(`${from} ${to}`, street);
+  };
+
+  for (let i = 0; i <= blocks; i++) {
+    for (let j = 0; j <= blocks; j++) {
+      if (i < blocks) add(i, j, 1, 0);
+      if (j < blocks) add(i, j, 0, 1);
+    }
+  }
+  return (from, to) => {
+    const street = streets.get(`${from} ${to}`);
+    if (street === undefined) {
+      throw new Error(`No street from ${from} to ${to}`);
+    }
+    return street;
+  };
 }
 
 describe("findRoute", () => {
@@ -117,14 +156,14 @@ describe("findRoute", () => {
   });
 
   it("leaves the start's section and comes back when that is shorter", () => {
-    // A half circle from A to B, radius 5, and the straight A–B beside it.
-    // Start 1 m from A along the arc, goal 1 m from B: 13.7 m along it,
-    // 12 m by the straight.
+    // A half circle from A to B, radius 50, and the straight A–B beside it.
+    // Start 1 m from A along the arc, goal 1 m from B: 155 m along it, 102 m
+    // by the straight — plus two right-angle turns onto and off it.
     const network = new RoadNetwork();
     const arc = network.addSection(
       vec(0, 0),
-      vec(10, 0),
-      { kind: "arc", via: vec(5, 5) },
+      vec(100, 0),
+      { kind: "arc", via: vec(50, 50) },
       TEST_ROAD_PROFILE,
     );
     const straight = addStraight(network, arc.from, arc.to);
@@ -140,7 +179,26 @@ describe("findRoute", () => {
       { section: straight.id, sign: 1 },
       { section: arc.id, sign: -1 },
     ]);
-    expect(route?.length).toBeCloseTo(12);
+    expect(route?.length).toBeCloseTo(102);
+  });
+
+  it("of equally long routes, takes the one with fewer turns", () => {
+    // 2 × 2 blocks of 100 m. From the middle of the bottom-left street to
+    // the middle of the top-right one: 300 m round the outside, one turn, or
+    // 300 m up the staircase, three.
+    const network = new RoadNetwork();
+    const street = gridOfBlocks(network, 2);
+
+    const route = findRoute(network, vec(50, -1), vec(201, 150));
+
+    expect(route?.steps).toEqual([
+      { section: street("0,0", "1,0").id, sign: 1 },
+      { section: street("1,0", "2,0").id, sign: 1 },
+      { section: street("2,0", "2,1").id, sign: 1 },
+      { section: street("2,1", "2,2").id, sign: 1 },
+    ]);
+    // Meters driven, without the turn's cost.
+    expect(route?.length).toBeCloseTo(300);
   });
 
   it("is stamped with the network version it was found on", () => {

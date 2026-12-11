@@ -1,5 +1,5 @@
 import { lineDirectionAt } from "../geometry/lineGeometry";
-import { dot, type Vec2 } from "../geometry/point";
+import { turnAngle, type Vec2 } from "../geometry/point";
 import type { JunctionOutline } from "../layout/outline";
 import type { SectionId } from "../network/types";
 import {
@@ -256,27 +256,6 @@ function straightestFrom(
     return null;
   }
   return ranked[0].road;
-}
-
-/**
- * How far a connection turns: the signed angle from heading `h` to heading
- * `e`, in radians, −π..π, positive to the right (`φ` in `docs/lanes.md`,
- * Turn).
- *
- * `θ` the angle from `h` to `e`, positive toward the right of `h`,
- * `r = (−h.z, h.x)` (as `offsetLine`):
- *
- * - `r ⊥ h`, `|r| = |h|`
- * - `h · e = |h|·|e|·cos θ`
- * - `r · e = h.x·e.z − h.z·e.x = |h|·|e|·sin θ`
- * - `atan2` takes the sine and cosine scaled alike:
- *
- *       φ = atan2(h.x·e.z − h.z·e.x, h · e)
- *
- * - → neither needs to be a unit vector
- */
-function turnAngle(h: Vec2, e: Vec2): number {
-  return Math.atan2(h.x * e.z - h.z * e.x, dot(h, e));
 }
 
 /**
