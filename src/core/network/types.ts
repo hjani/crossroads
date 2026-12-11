@@ -22,6 +22,15 @@ export interface RoadProfile {
   readonly lanesPerDirection: number;
 }
 
+/**
+ * A place on the network: a section, and `s`, meters along its centerline
+ * from its `from` node, `0 ≤ s ≤ length`.
+ */
+export interface SectionLocation {
+  readonly section: SectionId;
+  readonly s: number;
+}
+
 /** An edge between two distinct nodes. */
 export interface Section {
   readonly id: SectionId;

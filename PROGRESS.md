@@ -368,6 +368,18 @@ crossings ignored. Ideas: `docs/ideas/lanes.md`.
 - [x] experiment with lane direction arrows at the end of the lanes
 - [x] pictures for `docs/lanes.md`, drawn by `scripts/docs-images/`
 
+### M15 — Traffic
+
+Cars driving to random destinations, with no collisions, interaction or
+cooperation between them. First, finding the way there.
+
+- [x] `docs/routing.md` design note: the route between two points on the
+      network, found by A* over sections driven one way
+- [x] core: `SectionLocation`, `RoadNetworkRoute`, and the pathfinder: two
+      free points → the shortest route. With tests
+- [ ] turn penalty: of equally short routes, the one with fewer turns wins.
+      Rule decided when planned
+
 ## Backlog
 
 Wanted, but not part of a milestone yet.
