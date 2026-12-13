@@ -1,6 +1,7 @@
 import type { Vec2 } from "../core/geometry/point";
 import type { RoadLayout } from "../core/layout/RoadLayout";
 import type { RoadNetwork } from "../core/network/RoadNetwork";
+import { seededRandom } from "../core/random";
 import { TWO_LANE_PROFILE } from "../input/SectionSettings";
 import {
   Grid,
@@ -9,7 +10,6 @@ import {
   negate,
   pens,
   rightOf,
-  seededRandom,
   type Place,
 } from "./pen";
 

@@ -2,11 +2,9 @@ import * as THREE from "three";
 import { LaneGraph } from "./core/lanes/LaneGraph";
 import { RoadLayout } from "./core/layout/RoadLayout";
 import { RoadNetwork } from "./core/network/RoadNetwork";
-import { findRoute } from "./core/routing/route";
 import { SimulationClock } from "./core/simulation/SimulationClock";
-import { pathOf } from "./core/traffic/path";
+import { Spawning } from "./core/traffic/Spawning";
 import { Traffic } from "./core/traffic/Traffic";
-import { CAR_SPEED_METERS_PER_SECOND, Vehicle } from "./core/traffic/vehicle";
 import { ArcSectionTool } from "./input/ArcSectionTool";
 import { ConnectorTool } from "./input/ConnectorTool";
 import { InspectTool } from "./input/InspectTool";
@@ -67,18 +65,18 @@ const liveRoadLayoutView = new LiveRoadLayoutView(
 );
 scene.add(liveRoadLayoutView.sceneObject);
 
+// How many cars drive the roads, and the seed that picks where they go.
+const CAR_COUNT = 50;
+const TRAFFIC_SEED = 1;
+
 // Moves the cars in fixed steps; the view draws them as of the latest one.
+// Spawning after traffic, so it fills the places traffic has just emptied.
 const clock = new SimulationClock();
 const traffic = new Traffic(network);
 clock.register(traffic);
+clock.register(new Spawning(network, traffic, CAR_COUNT, TRAFFIC_SEED));
 const trafficView = new TrafficView(traffic);
 scene.add(trafficView.sceneObject);
-
-// One car across downtown, once, until spawning keeps the roads filled.
-const route = findRoute(network, { x: -300, z: -200 }, { x: 300, z: 200 });
-if (route !== null) {
-  traffic.add(new Vehicle(pathOf(network, route), CAR_SPEED_METERS_PER_SECOND));
-}
 
 const viewSettings = new ViewSettings();
 new ViewSettingsPanel(document.body, viewSettings).onSettingsChanged(() =>

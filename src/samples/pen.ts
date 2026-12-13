@@ -318,15 +318,3 @@ export function rightOf(d: Vec2): Vec2 {
 export function leftOf(d: Vec2): Vec2 {
   return { x: d.z, z: -d.x };
 }
-
-/** Mulberry32: a small, fast generator, the same numbers for the same seed. */
-export function seededRandom(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}

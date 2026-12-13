@@ -39,6 +39,8 @@ TypeScript 7 + Three.js + Vite, running in the browser.
     - `simulation/` — apart from the layers above: the fixed-step clock that
       steps them (`docs/simulation.md`). Imports none of them, none imports
       it.
+    - `random.ts` — apart too: a seeded generator, for anything that must
+      repeat. Imports nothing; any layer may import it.
   - `src/render/` — Three.js scene setup; converts core data into
     renderable geometry.
   - `src/input/` — camera pan/zoom, click/drag handling, tool-mode manager.

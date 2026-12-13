@@ -4,7 +4,7 @@ import { pointOnLine } from "../geometry/lineGeometry";
 import { RoadNetwork } from "../network/RoadNetwork";
 import type { NodeId, Section } from "../network/types";
 import { addStraight, TEST_ROAD_PROFILE } from "../testSupport";
-import { findRoute } from "./route";
+import { findRoute, findRouteBetweenLocations } from "./route";
 
 function vec(x: number, z: number): Vec2 {
   return { x, z };
@@ -199,6 +199,24 @@ describe("findRoute", () => {
     ]);
     // Meters driven, without the turn's cost.
     expect(route?.length).toBeCloseTo(300);
+  });
+
+  it("finds the route between two locations, kept as they are", () => {
+    const network = new RoadNetwork();
+    const ab = addStraight(network, vec(0, 0), vec(100, 0));
+    const bc = addStraight(network, ab.to, vec(200, 0));
+    const start = { section: ab.id, s: 10 };
+    const goal = { section: bc.id, s: 50 };
+
+    const route = findRouteBetweenLocations(network, start, goal);
+
+    expect(route?.start).toEqual(start);
+    expect(route?.goal).toEqual(goal);
+    expect(route?.steps).toEqual([
+      { section: ab.id, sign: 1 },
+      { section: bc.id, sign: 1 },
+    ]);
+    expect(route?.length).toBeCloseTo(140);
   });
 
   it("is stamped with the network version it was found on", () => {

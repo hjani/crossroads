@@ -1,6 +1,7 @@
 import { unitDirection } from "../core/geometry/point";
 import type { RoadLayout } from "../core/layout/RoadLayout";
 import type { RoadNetwork } from "../core/network/RoadNetwork";
+import { seededRandom } from "../core/random";
 import { TWO_LANE_PROFILE } from "../input/SectionSettings";
 import {
   circle,
@@ -11,7 +12,6 @@ import {
   pens,
   polar,
   rightOf,
-  seededRandom,
   turned,
   type GridLine,
 } from "./pen";

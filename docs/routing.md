@@ -22,6 +22,8 @@
   - Always, however far away: whether a point is too far is the caller's to
     decide.
   - Several sections equally near → any one of them.
+- Or between two section locations, taken as they are: for a caller that
+  already has them, as spawning does (`docs/traffic.md`).
 - An empty network → no route.
 
 ## The route

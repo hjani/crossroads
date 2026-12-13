@@ -1,9 +1,6 @@
+import { pointOnLine } from "../geometry/lineGeometry";
 import { distance, type Vec2 } from "../geometry/point";
-import {
-  nearestPointOnSection,
-  nearestSection,
-  sectionFractionAt,
-} from "../network/queries";
+import { nearestSection, sectionFractionAt } from "../network/queries";
 import type { RoadNetwork } from "../network/RoadNetwork";
 import type { NodeId, SectionId, SectionLocation } from "../network/types";
 import { MinHeap } from "./minHeap";
@@ -35,8 +32,26 @@ export interface RoadNetworkRoute {
 
 /**
  * The cheapest route between two free points, each snapped to the nearest
- * location on any section, however far away. Null on an empty network, or
- * when the two lie on parts of it that don't connect.
+ * location on any section, however far away (`findRouteBetweenLocations`).
+ * Null on an empty network, or when the two lie on parts of it that don't
+ * connect.
+ */
+export function findRoute(
+  network: RoadNetwork,
+  from: Vec2,
+  to: Vec2,
+): RoadNetworkRoute | null {
+  const start = nearestLocation(network, from);
+  const goal = nearestLocation(network, to);
+  if (start === null || goal === null) {
+    return null;
+  }
+  return findRouteBetweenLocations(network, start, goal);
+}
+
+/**
+ * The cheapest route between two locations on the network. Null when they lie
+ * on parts of it that don't connect.
  *
  * A* over sections driven one way (`docs/routing.md`, Search):
  *
@@ -53,18 +68,18 @@ export interface RoadNetworkRoute {
  *   nothing → never more than the real cost → the goal taken off the heap
  *   first is reached cheapest
  */
-export function findRoute(
+export function findRouteBetweenLocations(
   network: RoadNetwork,
-  from: Vec2,
-  to: Vec2,
+  start: SectionLocation,
+  goal: SectionLocation,
 ): RoadNetworkRoute | null {
-  const start = nearestLocation(network, from);
-  const goal = nearestLocation(network, to);
-  if (start === null || goal === null) {
-    return null;
-  }
   const goalSection = network.getSection(goal.section);
-  const goalPoint = nearestPointOnSection(network, goalSection, to);
+  const goalPoint = pointOnLine(
+    network.getNode(goalSection.from).position,
+    network.getNode(goalSection.to).position,
+    goalSection.centerlineGeometry,
+    goal.s / goalSection.length,
+  );
 
   const heap = new MinHeap<Arrival>();
   const settled = new Set<number>();

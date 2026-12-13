@@ -386,7 +386,7 @@ cooperation between them. First, finding the way there.
       along it. With tests
 - [x] one car on screen: the clock in `main.ts`, cars drawn as instanced
       boxes
-- [ ] `N` cars with random destinations, replaced on arrival, all cleared
+- [x] `N` cars with random destinations, replaced on arrival, all cleared
       on an edit. Seeded generator
 - [ ] lanes: cars drive the lane graph instead of the centerlines, lanes
       picked backward from the goal so no lane change is needed
