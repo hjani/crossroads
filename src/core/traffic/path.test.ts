@@ -48,11 +48,14 @@ function straight(from: Vec2, to: Vec2): PathLine {
 }
 
 // 100 m toward +x, a 0.5 m jog toward +z, then 50 m on toward +z.
-const bend: Path = [
-  straight(vec(0, 0), vec(100, 0)),
-  straight(vec(100, 0), vec(100, 0.5)),
-  straight(vec(100, 0.5), vec(100, 50.5)),
-];
+const bend: Path = {
+  lines: [
+    straight(vec(0, 0), vec(100, 0)),
+    straight(vec(100, 0), vec(100, 0.5)),
+    straight(vec(100, 0.5), vec(100, 50.5)),
+  ],
+  version: 0,
+};
 
 describe("pathOf", () => {
   it("drives the sections end to end, cut at the start and the goal", () => {
@@ -60,15 +63,15 @@ describe("pathOf", () => {
     const ab = addStraight(network, vec(0, 0), vec(100, 0));
     addStraight(network, ab.to, vec(200, 0));
 
-    const path = pathBetween(network, vec(10, 0), vec(150, 0));
+    const { lines } = pathBetween(network, vec(10, 0), vec(150, 0));
 
-    expect(path).toHaveLength(2);
-    expectAt(path[0].from, 10, 0);
-    expectAt(path[0].to, 100, 0);
-    expect(path[0].length).toBeCloseTo(90);
-    expectAt(path[1].from, 100, 0);
-    expectAt(path[1].to, 150, 0);
-    expect(path[1].length).toBeCloseTo(50);
+    expect(lines).toHaveLength(2);
+    expectAt(lines[0].from, 10, 0);
+    expectAt(lines[0].to, 100, 0);
+    expect(lines[0].length).toBeCloseTo(90);
+    expectAt(lines[1].from, 100, 0);
+    expectAt(lines[1].to, 150, 0);
+    expect(lines[1].length).toBeCloseTo(50);
   });
 
   it("runs a section driven to → from the other way", () => {
@@ -76,21 +79,21 @@ describe("pathOf", () => {
     const ab = addStraight(network, vec(0, 0), vec(100, 0));
     addStraight(network, ab.to, vec(200, 0));
 
-    const path = pathBetween(network, vec(150, 0), vec(10, 0));
+    const { lines } = pathBetween(network, vec(150, 0), vec(10, 0));
 
-    expect(path).toHaveLength(2);
-    expectAt(path[0].from, 150, 0);
-    expectAt(path[0].to, 100, 0);
-    expectAt(path[1].from, 100, 0);
-    expectAt(path[1].to, 10, 0);
+    expect(lines).toHaveLength(2);
+    expectAt(lines[0].from, 150, 0);
+    expectAt(lines[0].to, 100, 0);
+    expectAt(lines[1].from, 100, 0);
+    expectAt(lines[1].to, 10, 0);
   });
 
   it("gives one line between start and goal on one section", () => {
     const network = new RoadNetwork();
     addStraight(network, vec(0, 0), vec(100, 0));
 
-    const ahead = pathBetween(network, vec(20, 0), vec(70, 0));
-    const behind = pathBetween(network, vec(70, 0), vec(20, 0));
+    const ahead = pathBetween(network, vec(20, 0), vec(70, 0)).lines;
+    const behind = pathBetween(network, vec(70, 0), vec(20, 0)).lines;
 
     expect(ahead).toHaveLength(1);
     expectAt(ahead[0].from, 20, 0);
@@ -116,10 +119,10 @@ describe("pathOf", () => {
     const start = pointAlong(network, arc, 1);
     const goal = pointAlong(network, arc, arc.length - 1);
 
-    const path = pathBetween(network, start, goal);
+    const { lines } = pathBetween(network, start, goal);
 
-    expect(path).toHaveLength(3);
-    const [off, straight, on] = path;
+    expect(lines).toHaveLength(3);
+    const [off, straight, on] = lines;
     expect(off.geometry.kind).toBe("arc");
     expectAt(off.from, start.x, start.z);
     expectAt(off.to, 0, 0);
@@ -147,18 +150,27 @@ describe("pathOf", () => {
       length: 50,
     };
 
-    const path = pathOf(network, route);
+    const { lines } = pathOf(network, route);
 
-    expect(path).toHaveLength(1);
-    expectAt(path[0].from, 100, 0);
-    expectAt(path[0].to, 150, 0);
+    expect(lines).toHaveLength(1);
+    expectAt(lines[0].from, 100, 0);
+    expectAt(lines[0].to, 150, 0);
   });
 
   it("gives no lines when start and goal are the same place", () => {
     const network = new RoadNetwork();
     addStraight(network, vec(0, 0), vec(100, 0));
 
-    expect(pathBetween(network, vec(30, 0), vec(30, 0))).toEqual([]);
+    expect(pathBetween(network, vec(30, 0), vec(30, 0)).lines).toEqual([]);
+  });
+
+  it("is stamped with the network version of its route", () => {
+    const network = new RoadNetwork();
+    addStraight(network, vec(0, 0), vec(100, 0));
+
+    const path = pathBetween(network, vec(10, 0), vec(90, 0));
+
+    expect(path.version).toBe(network.version);
   });
 });
 

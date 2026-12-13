@@ -1,12 +1,15 @@
+import type { RoadNetwork } from "../network/RoadNetwork";
 import type { Vehicle } from "./vehicle";
 
 /**
  * The cars on the network, as a simulation component (`docs/simulation.md`):
- * each step moves every car and removes those arrived. See
- * `docs/traffic.md`.
+ * each step moves every car, then removes those arrived and those whose path
+ * the network has changed under. See `docs/traffic.md`.
  */
 export class Traffic {
   private cars: Vehicle[] = [];
+
+  constructor(private readonly network: RoadNetwork) {}
 
   /** The cars driving now. */
   get vehicles(): readonly Vehicle[] {
@@ -17,11 +20,14 @@ export class Traffic {
     this.cars.push(vehicle);
   }
 
-  /** `dt` seconds on: every car moved, then those arrived removed. */
+  /** `dt` seconds on: every car moved, then those arrived or out of date removed. */
   step(dt: number): void {
     for (const car of this.cars) {
       car.step(dt);
     }
-    this.cars = this.cars.filter((car) => !car.arrived);
+    const version = this.network.version;
+    this.cars = this.cars.filter(
+      (car) => !car.arrived && car.version === version,
+    );
   }
 }

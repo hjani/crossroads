@@ -31,11 +31,13 @@
   - → start and goal at one place → a path of no lines.
 - Centerlines meet at the node, not always tangent → where two lines meet at
   an angle, the car's heading jumps.
+- Stamped with its route's network version: its shapes are valid only for
+  that one.
 
 ## Vehicle
 
-- Keeps: its path, its progress along it, its speed, and the network version
-  its route was found on.
+- Keeps: its path, its progress along it, and its speed.
+  - Its network version is its path's.
 - Speed: constant, the same for every car.
 - Position and heading are not kept: worked out from the progress, as the
   point and the direction along its line there.

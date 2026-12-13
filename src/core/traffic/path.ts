@@ -20,7 +20,11 @@ export interface PathLine extends Line {
  * the one before ends. Only shapes, no sections or nodes. See
  * `docs/traffic.md`, Path.
  */
-export type Path = readonly PathLine[];
+export interface Path {
+  readonly lines: readonly PathLine[];
+  /** The network version of the route it was built from; valid only for it. */
+  readonly version: number;
+}
 
 /**
  * How far along a path: the line reached, and `s`, meters along it from its
@@ -32,9 +36,9 @@ export interface PathProgress {
 }
 
 /**
- * The path along a route: a line per step, the step's section centerline the
- * way it is driven, the first cut to start at the route's start and the last
- * to end at its goal.
+ * The path along a route, stamped with its version: a line per step, the
+ * step's section centerline the way it is driven, the first cut to start at
+ * the route's start and the last to end at its goal.
  *
  * `L` a step's section length, `a(s)` a section location's `s` measured along
  * the driven line: `s` for `+1`, `L − s` for `−1`.
@@ -74,7 +78,7 @@ export function pathOf(network: RoadNetwork, route: RoadNetworkRoute): Path {
         : trimLine(driven.from, driven.to, driven.geometry, cutStart, cutEnd);
     lines.push({ ...line, length });
   });
-  return lines;
+  return { lines, version: route.version };
 }
 
 /** The point a progress has reached on a path. */
@@ -112,20 +116,20 @@ export function advanceAlong(
   let line = progress.line;
   let s = progress.s + meters;
   let current = lineAt(path, progress);
-  while (s > current.length && line < path.length - 1) {
+  while (s > current.length && line < path.lines.length - 1) {
     s -= current.length;
     line++;
-    current = path[line];
+    current = path.lines[line];
   }
   return { line, s: Math.min(s, current.length) };
 }
 
 /** The line a progress is on; throws for one off the path. */
 function lineAt(path: Path, progress: PathProgress): PathLine {
-  const line: PathLine | undefined = path[progress.line];
+  const line: PathLine | undefined = path.lines[progress.line];
   if (line === undefined) {
     throw new Error(
-      `Progress on line ${progress.line} of a path of ${path.length}`,
+      `Progress on line ${progress.line} of a path of ${path.lines.length}`,
     );
   }
   return line;

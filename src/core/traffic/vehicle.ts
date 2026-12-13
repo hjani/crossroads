@@ -23,12 +23,18 @@ export class Vehicle {
     readonly speed: number,
   ) {}
 
+  /** The network version its path was built on; valid only for that one. */
+  get version(): number {
+    return this.path.version;
+  }
+
   /** At the end of its path; from the start on a path of no lines. */
   get arrived(): boolean {
-    const last = this.path.length - 1;
+    const { lines } = this.path;
+    const last = lines.length - 1;
     return (
       last < 0 ||
-      (this.progress.line === last && this.progress.s >= this.path[last].length)
+      (this.progress.line === last && this.progress.s >= lines[last].length)
     );
   }
 

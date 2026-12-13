@@ -69,7 +69,7 @@ scene.add(liveRoadLayoutView.sceneObject);
 
 // Moves the cars in fixed steps; the view draws them as of the latest one.
 const clock = new SimulationClock();
-const traffic = new Traffic();
+const traffic = new Traffic(network);
 clock.register(traffic);
 const trafficView = new TrafficView(traffic);
 scene.add(trafficView.sceneObject);

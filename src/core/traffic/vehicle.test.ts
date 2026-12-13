@@ -18,10 +18,13 @@ function straight(from: Vec2, to: Vec2): PathLine {
 }
 
 // 100 m toward +x, then 50 m toward +z.
-const corner: Path = [
-  straight(vec(0, 0), vec(100, 0)),
-  straight(vec(100, 0), vec(100, 50)),
-];
+const corner: Path = {
+  lines: [
+    straight(vec(0, 0), vec(100, 0)),
+    straight(vec(100, 0), vec(100, 50)),
+  ],
+  version: 0,
+};
 
 describe("Vehicle", () => {
   it("drives speed·dt along its path each step", () => {
@@ -59,7 +62,7 @@ describe("Vehicle", () => {
   });
 
   it("has arrived from the start on a path of no lines, and is nowhere", () => {
-    const car = new Vehicle([], 10);
+    const car = new Vehicle({ lines: [], version: 0 }, 10);
 
     expect(car.arrived).toBe(true);
     expect(() => car.position).toThrow();
