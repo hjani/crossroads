@@ -379,6 +379,17 @@ cooperation between them. First, finding the way there.
       free points → the shortest route. With tests
 - [x] turn penalty: of equally short routes, the one with fewer turns wins.
       Proportional to the angle at the node, left dearer than right
+- [x] `docs/simulation.md`, `docs/traffic.md` design notes: a fixed-step
+      clock that steps registered components; cars on paths along section
+      centerlines, respawned on arrival, cleared on an edit
+- [x] core: a route's path along the section centerlines, and a car moving
+      along it. With tests
+- [ ] one car on screen: the clock in `main.ts`, cars drawn as instanced
+      boxes
+- [ ] `N` cars with random destinations, replaced on arrival, all cleared
+      on an edit. Seeded generator
+- [ ] lanes: cars drive the lane graph instead of the centerlines, lanes
+      picked backward from the goal so no lane change is needed
 
 ## Backlog
 

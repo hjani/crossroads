@@ -34,6 +34,8 @@ TypeScript 7 + Three.js + Vite, running in the browser.
       across junctions (`docs/lanes.md`).
     - `routing/` — routes over the network: which sections to drive, and
       which way (`docs/routing.md`).
+    - `traffic/` — cars driving the network: the path a route gives, and
+      cars moving along it (`docs/traffic.md`).
   - `src/render/` — Three.js scene setup; converts core data into
     renderable geometry.
   - `src/input/` — camera pan/zoom, click/drag handling, tool-mode manager.
