@@ -384,7 +384,7 @@ cooperation between them. First, finding the way there.
       centerlines, respawned on arrival, cleared on an edit
 - [x] core: a route's path along the section centerlines, and a car moving
       along it. With tests
-- [ ] one car on screen: the clock in `main.ts`, cars drawn as instanced
+- [x] one car on screen: the clock in `main.ts`, cars drawn as instanced
       boxes
 - [ ] `N` cars with random destinations, replaced on arrival, all cleared
       on an edit. Seeded generator

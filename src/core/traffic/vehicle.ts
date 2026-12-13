@@ -7,6 +7,9 @@ import {
   type PathProgress,
 } from "./path";
 
+/** How fast every car drives: about 50 km/h, a town's speed. */
+export const CAR_SPEED_METERS_PER_SECOND = 14;
+
 /**
  * A car driving a path at a constant speed. See `docs/traffic.md`, Vehicle.
  * Position and heading are worked out from its progress, never kept.

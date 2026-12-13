@@ -2,6 +2,11 @@ import * as THREE from "three";
 import { LaneGraph } from "./core/lanes/LaneGraph";
 import { RoadLayout } from "./core/layout/RoadLayout";
 import { RoadNetwork } from "./core/network/RoadNetwork";
+import { findRoute } from "./core/routing/route";
+import { SimulationClock } from "./core/simulation/SimulationClock";
+import { pathOf } from "./core/traffic/path";
+import { Traffic } from "./core/traffic/Traffic";
+import { CAR_SPEED_METERS_PER_SECOND, Vehicle } from "./core/traffic/vehicle";
 import { ArcSectionTool } from "./input/ArcSectionTool";
 import { ConnectorTool } from "./input/ConnectorTool";
 import { InspectTool } from "./input/InspectTool";
@@ -13,9 +18,10 @@ import { ToolManager } from "./input/ToolManager";
 import { LiveRoadLayoutView } from "./render/LiveRoadLayoutView";
 //import { NetworkView } from "./render/NetworkView";
 import { PartStates } from "./render/PartStates";
+import { TrafficView } from "./render/TrafficView";
 import { Viewport } from "./render/Viewport";
 //import { buildEuropeanTown } from "./samples/europeanTown";
-//import { buildGridTown } from "./samples/gridTown";
+import { buildGridTown } from "./samples/gridTown";
 import { InspectPanel } from "./ui/InspectPanel";
 import { SectionSettingsPanel } from "./ui/SectionSettingsPanel";
 import { ToolPalette } from "./ui/ToolPalette";
@@ -46,7 +52,7 @@ const layout = new RoadLayout(network);
 
 // Ready-made towns to test against: keep one, or neither to start empty.
 //buildEuropeanTown(network, layout);
-//buildGridTown(network, layout);
+buildGridTown(network, layout);
 
 const laneGraph = new LaneGraph(network, layout);
 
@@ -60,6 +66,19 @@ const liveRoadLayoutView = new LiveRoadLayoutView(
   partStates,
 );
 scene.add(liveRoadLayoutView.sceneObject);
+
+// Moves the cars in fixed steps; the view draws them as of the latest one.
+const clock = new SimulationClock();
+const traffic = new Traffic();
+clock.register(traffic);
+const trafficView = new TrafficView(traffic);
+scene.add(trafficView.sceneObject);
+
+// One car across downtown, once, until spawning keeps the roads filled.
+const route = findRoute(network, { x: -300, z: -200 }, { x: 300, z: 200 });
+if (route !== null) {
+  traffic.add(new Vehicle(pathOf(network, route), CAR_SPEED_METERS_PER_SECOND));
+}
 
 const viewSettings = new ViewSettings();
 new ViewSettingsPanel(document.body, viewSettings).onSettingsChanged(() =>
@@ -162,8 +181,11 @@ timer.connect(document);
 
 function renderLoop(timestamp: number) {
   timer.update(timestamp);
-  controls.update(timer.getDelta());
+  const delta = timer.getDelta();
+  controls.update(delta);
+  clock.advance(delta);
   liveRoadLayoutView.update();
+  trafficView.update();
   //networkView.update();
   renderer.render(scene, viewport.camera);
   requestAnimationFrame(renderLoop);
