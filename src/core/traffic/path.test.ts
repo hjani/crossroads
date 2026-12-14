@@ -1,11 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { pointOnLine, STRAIGHT } from "../geometry/lineGeometry";
+import {
+  lineDirectionAt,
+  lineLength,
+  pointOnLine,
+  STRAIGHT,
+} from "../geometry/lineGeometry";
 import { distance, type Vec2 } from "../geometry/point";
+import { LANE_WIDTH_METERS as v } from "../lanes/lane";
+import { LaneGraph } from "../lanes/LaneGraph";
+import { RoadLayout } from "../layout/RoadLayout";
 import { sectionDirectionAt } from "../network/queries";
 import { RoadNetwork } from "../network/RoadNetwork";
 import type { Section } from "../network/types";
-import { findRoute, type RoadNetworkRoute } from "../routing/route";
+import { seededRandom } from "../random";
+import { findRoute } from "../routing/route";
 import { addStraight, TEST_ROAD_PROFILE } from "../testSupport";
+import { laneRouteOf, type LaneRoute } from "./laneRoute";
 import {
   advanceAlong,
   directionOnPath,
@@ -34,17 +44,38 @@ function pointAlong(network: RoadNetwork, section: Section, s: number): Vec2 {
   );
 }
 
-/** The path of the route between two free points, which must have one. */
-function pathBetween(network: RoadNetwork, from: Vec2, to: Vec2): Path {
+/** The lane route between two free points, which must have a route. */
+function laneRouteBetween(
+  network: RoadNetwork,
+  from: Vec2,
+  to: Vec2,
+): LaneRoute {
   const route = findRoute(network, from, to);
   if (route === null) {
     throw new Error("expected a route");
   }
-  return pathOf(network, route);
+  const graph = new LaneGraph(network, new RoadLayout(network));
+  return laneRouteOf(network, graph, route, seededRandom(1));
+}
+
+function pathBetween(network: RoadNetwork, from: Vec2, to: Vec2): Path {
+  return pathOf(laneRouteBetween(network, from, to));
 }
 
 function straight(from: Vec2, to: Vec2): PathLine {
   return { from, to, geometry: STRAIGHT, length: distance(from, to) };
+}
+
+/**
+ * A right-angle bend: 100 m toward +x, then 100 m toward +z, a right turn.
+ * Lane +1 lies right of the way it runs: toward +z on the first road, toward
+ * −x on the second.
+ */
+function rightAngleBend(): RoadNetwork {
+  const network = new RoadNetwork();
+  const ab = addStraight(network, vec(0, 0), vec(100, 0));
+  addStraight(network, ab.to, vec(100, 100));
+  return network;
 }
 
 // 100 m toward +x, a 0.5 m jog toward +z, then 50 m on toward +z.
@@ -58,37 +89,51 @@ const bend: Path = {
 };
 
 describe("pathOf", () => {
-  it("drives the sections end to end, cut at the start and the goal", () => {
-    const network = new RoadNetwork();
-    const ab = addStraight(network, vec(0, 0), vec(100, 0));
-    addStraight(network, ab.to, vec(200, 0));
+  it("drives lanes and connections end to end, cut at the start and the goal", () => {
+    const network = rightAngleBend();
+    const laneRoute = laneRouteBetween(network, vec(10, 0), vec(100, 50));
 
-    const { lines } = pathBetween(network, vec(10, 0), vec(150, 0));
+    const { lines } = pathOf(laneRoute);
 
-    expect(lines).toHaveLength(2);
-    expectAt(lines[0].from, 10, 0);
-    expectAt(lines[0].to, 100, 0);
-    expect(lines[0].length).toBeCloseTo(90);
-    expectAt(lines[1].from, 100, 0);
-    expectAt(lines[1].to, 150, 0);
-    expect(lines[1].length).toBeCloseTo(50);
+    const [first, second] = laneRoute.lanes;
+    const pieces = laneRoute.connections[0].centerline.pieces;
+    const last = lines[lines.length - 1];
+    expect(lines).toHaveLength(pieces.length + 2);
+    expectAt(lines[0].from, 10, v / 2);
+    expectAt(lines[0].to, first.centerline.to.x, first.centerline.to.z);
+    expect(lines.slice(1, -1)).toMatchObject(pieces);
+    expect(last.from).toEqual(second.centerline.from);
+    expectAt(last.to, 100 - v / 2, 50);
   });
 
-  it("runs a section driven to → from the other way", () => {
-    const network = new RoadNetwork();
-    const ab = addStraight(network, vec(0, 0), vec(100, 0));
-    addStraight(network, ab.to, vec(200, 0));
+  it("starts each line where the one before ends, heading the same way", () => {
+    const network = rightAngleBend();
+    const right = pathBetween(network, vec(10, 0), vec(100, 50));
+    const left = pathBetween(network, vec(100, 50), vec(10, 0));
 
-    const { lines } = pathBetween(network, vec(150, 0), vec(10, 0));
-
-    expect(lines).toHaveLength(2);
-    expectAt(lines[0].from, 150, 0);
-    expectAt(lines[0].to, 100, 0);
-    expectAt(lines[1].from, 100, 0);
-    expectAt(lines[1].to, 10, 0);
+    for (const { lines } of [right, left]) {
+      for (let i = 1; i < lines.length; i++) {
+        const before = lines[i - 1];
+        const after = lines[i];
+        expectAt(after.from, before.to.x, before.to.z);
+        const arriving = lineDirectionAt(
+          before.from,
+          before.to,
+          before.geometry,
+          1,
+        );
+        const leaving = lineDirectionAt(
+          after.from,
+          after.to,
+          after.geometry,
+          0,
+        );
+        expectAt(leaving, arriving.x, arriving.z);
+      }
+    }
   });
 
-  it("gives one line between start and goal on one section", () => {
+  it("gives one line between start and goal on one lane", () => {
     const network = new RoadNetwork();
     addStraight(network, vec(0, 0), vec(100, 0));
 
@@ -96,18 +141,18 @@ describe("pathOf", () => {
     const behind = pathBetween(network, vec(70, 0), vec(20, 0)).lines;
 
     expect(ahead).toHaveLength(1);
-    expectAt(ahead[0].from, 20, 0);
-    expectAt(ahead[0].to, 70, 0);
+    expectAt(ahead[0].from, 20, v / 2);
+    expectAt(ahead[0].to, 70, v / 2);
     expect(ahead[0].length).toBeCloseTo(50);
     expect(behind).toHaveLength(1);
-    expectAt(behind[0].from, 70, 0);
-    expectAt(behind[0].to, 20, 0);
+    expectAt(behind[0].from, 70, -v / 2);
+    expectAt(behind[0].to, 20, -v / 2);
     expect(behind[0].length).toBeCloseTo(50);
   });
 
-  it("cuts the first and last line from either end of one arc", () => {
-    // The half circle and the straight of `route.test.ts`: off the arc at A,
-    // along the straight, back onto the arc at B.
+  it("measures a lane on an arc by its own length", () => {
+    // Half a circle of radius 50 about (50, 0). Leaving (0, 0) toward +z,
+    // its right is outward → lane +1 runs at 50 + v/2.
     const network = new RoadNetwork();
     const arc = network.addSection(
       vec(0, 0),
@@ -115,46 +160,34 @@ describe("pathOf", () => {
       { kind: "arc", via: vec(50, 50) },
       TEST_ROAD_PROFILE,
     );
-    addStraight(network, arc.from, arc.to);
-    const start = pointAlong(network, arc, 1);
-    const goal = pointAlong(network, arc, arc.length - 1);
 
-    const { lines } = pathBetween(network, start, goal);
+    const { lines } = pathBetween(
+      network,
+      pointAlong(network, arc, 20),
+      pointAlong(network, arc, 60),
+    );
 
-    expect(lines).toHaveLength(3);
-    const [off, straight, on] = lines;
-    expect(off.geometry.kind).toBe("arc");
-    expectAt(off.from, start.x, start.z);
-    expectAt(off.to, 0, 0);
-    expect(off.length).toBeCloseTo(1);
-    expect(straight.length).toBeCloseTo(100);
-    expect(on.geometry.kind).toBe("arc");
-    expectAt(on.from, 100, 0);
-    expectAt(on.to, goal.x, goal.z);
-    expect(on.length).toBeCloseTo(1);
+    const radius = 50 + v / 2;
+    expect(lines).toHaveLength(1);
+    const [{ from, to, geometry, length }] = lines;
+    expect(geometry.kind).toBe("arc");
+    expect(distance(from, vec(50, 0))).toBeCloseTo(radius);
+    expect(length).toBeCloseTo((40 * radius) / 50);
+    expect(lineLength(from, to, geometry)).toBeCloseTo(length);
   });
 
-  it("leaves out a line with no length", () => {
-    // Started exactly on B at the end of AB: AB's line runs from B to B.
+  it("leaves out a connection with no length", () => {
+    // Equally wide roads end to end: nothing set back at the join → the
+    // connection there is a point.
     const network = new RoadNetwork();
     const ab = addStraight(network, vec(0, 0), vec(100, 0));
-    const bc = addStraight(network, ab.to, vec(200, 0));
-    const route: RoadNetworkRoute = {
-      version: network.version,
-      start: { section: ab.id, s: 100 },
-      goal: { section: bc.id, s: 50 },
-      steps: [
-        { section: ab.id, sign: 1 },
-        { section: bc.id, sign: 1 },
-      ],
-      length: 50,
-    };
+    addStraight(network, ab.to, vec(200, 0));
 
-    const { lines } = pathOf(network, route);
+    const { lines } = pathBetween(network, vec(10, 0), vec(150, 0));
 
-    expect(lines).toHaveLength(1);
-    expectAt(lines[0].from, 100, 0);
-    expectAt(lines[0].to, 150, 0);
+    expect(lines).toHaveLength(2);
+    expectAt(lines[0].to, 100, v / 2);
+    expectAt(lines[1].from, 100, v / 2);
   });
 
   it("gives no lines when start and goal are the same place", () => {
@@ -164,7 +197,7 @@ describe("pathOf", () => {
     expect(pathBetween(network, vec(30, 0), vec(30, 0)).lines).toEqual([]);
   });
 
-  it("is stamped with the network version of its route", () => {
+  it("is stamped with the network version of its lane route", () => {
     const network = new RoadNetwork();
     addStraight(network, vec(0, 0), vec(100, 0));
 

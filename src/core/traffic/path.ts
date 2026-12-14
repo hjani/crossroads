@@ -1,13 +1,12 @@
 import {
   lineDirectionAt,
+  lineLength,
   pointOnLine,
-  reverseLine,
   trimLine,
   type Line,
 } from "../geometry/lineGeometry";
 import { SAME_POINT_METERS, type Vec2 } from "../geometry/point";
-import type { RoadNetwork } from "../network/RoadNetwork";
-import type { RoadNetworkRoute } from "../routing/route";
+import type { LaneRoute } from "./laneRoute";
 
 /** A line of a path, `from → to` the way the car drives it. */
 export interface PathLine extends Line {
@@ -36,49 +35,67 @@ export interface PathProgress {
 }
 
 /**
- * The path along a route, stamped with its version: a line per step, the
- * step's section centerline the way it is driven, the first cut to start at
- * the route's start and the last to end at its goal.
+ * The path along a lane route, stamped with its version: its lanes'
+ * centerlines, and between each two the connection's pieces; the first lane
+ * cut to start at `start`, the last to end at `goal`.
  *
- * `L` a step's section length, `a(s)` a section location's `s` measured along
- * the driven line: `s` for `+1`, `L − s` for `−1`.
+ * `L` a lane's length; `start` and `goal` are meters along their lane from
+ * its entry:
  *
- * - first step: `a(s_start)` cut off its start
- * - last step: `L − a(s_goal)` cut off its end
- * - one step: both cuts, on one line
- * - its length: `L` less the cuts → no line measured again
+ * - first lane: `start` cut off its start
+ * - last lane: `L − goal` cut off its end
+ * - one lane: both cuts, on one line
  *
  * A line shorter than `SAME_POINT_METERS` is left out: it has no heading.
- * → start and goal at one place → no lines.
+ * → a zero-length connection adds nothing; start and goal at one place → no
+ * lines.
  */
-export function pathOf(network: RoadNetwork, route: RoadNetworkRoute): Path {
-  const last = route.steps.length - 1;
+export function pathOf(route: LaneRoute): Path {
+  const { lanes, connections, start, goal } = route;
+  const last = lanes.length - 1;
   const lines: PathLine[] = [];
-  route.steps.forEach(({ section: id, sign }, i) => {
-    const section = network.getSection(id);
-    const from = network.getNode(section.from).position;
-    const to = network.getNode(section.to).position;
-    const driven: Line =
-      sign === 1
-        ? { from, to, geometry: section.centerlineGeometry }
-        : reverseLine(from, to, section.centerlineGeometry);
-
-    const along = (s: number): number => (sign === 1 ? s : section.length - s);
-    const cutStart = i === 0 ? along(route.start.s) : 0;
-    const cutEnd = i === last ? section.length - along(route.goal.s) : 0;
-    const length = section.length - cutStart - cutEnd;
-    if (length < SAME_POINT_METERS) {
-      return;
+  lanes.forEach(({ centerline }, k) => {
+    const { from, to, geometry } = centerline;
+    const length = lineLength(from, to, geometry);
+    pushCut(
+      lines,
+      centerline,
+      length,
+      k === 0 ? start : 0,
+      k === last ? length - goal : 0,
+    );
+    if (k < last) {
+      for (const piece of connections[k].centerline.pieces) {
+        pushCut(lines, piece, lineLength(piece.from, piece.to, piece.geometry));
+      }
     }
-    // An uncut line is kept as it is: trimming an arc works out both its
-    // ends again, a hair off the node positions.
-    const line =
-      cutStart === 0 && cutEnd === 0
-        ? driven
-        : trimLine(driven.from, driven.to, driven.geometry, cutStart, cutEnd);
-    lines.push({ ...line, length });
   });
   return { lines, version: route.version };
+}
+
+/**
+ * `line`, `length` meters long, with `cutStart` and `cutEnd` meters cut off
+ * its ends, added to `lines` — unless what is left is shorter than
+ * `SAME_POINT_METERS`.
+ */
+function pushCut(
+  lines: PathLine[],
+  line: Line,
+  length: number,
+  cutStart = 0,
+  cutEnd = 0,
+): void {
+  const left = length - cutStart - cutEnd;
+  if (left < SAME_POINT_METERS) {
+    return;
+  }
+  // An uncut line is kept as it is: trimming an arc works out both its ends
+  // again, a hair off where the next line starts.
+  const cut =
+    cutStart === 0 && cutEnd === 0
+      ? line
+      : trimLine(line.from, line.to, line.geometry, cutStart, cutEnd);
+  lines.push({ ...cut, length: left });
 }
 
 /** The point a progress has reached on a path. */

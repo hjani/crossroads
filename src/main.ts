@@ -74,7 +74,9 @@ const TRAFFIC_SEED = 1;
 const clock = new SimulationClock();
 const traffic = new Traffic(network);
 clock.register(traffic);
-clock.register(new Spawning(network, traffic, CAR_COUNT, TRAFFIC_SEED));
+clock.register(
+  new Spawning(network, laneGraph, traffic, CAR_COUNT, TRAFFIC_SEED),
+);
 const trafficView = new TrafficView(traffic);
 scene.add(trafficView.sceneObject);
 

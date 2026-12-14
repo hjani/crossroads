@@ -196,6 +196,10 @@ describe("offsetLine", () => {
     expect(offsetLine(end, start, quarter, -15)).toBeNull();
   });
 
+  it("gives no straight where it has no length, and so no heading", () => {
+    expect(offsetLine(vec(5, 5), vec(5, 5), STRAIGHT, 2)).toBeNull();
+  });
+
   it("moves a biarc's join square to it, the pieces still tangent there", () => {
     // An S-curve, heading +x at both ends.
     const from = vec(0, 0);

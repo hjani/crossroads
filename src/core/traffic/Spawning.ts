@@ -1,7 +1,9 @@
+import type { LaneGraph } from "../lanes/LaneGraph";
 import type { RoadNetwork } from "../network/RoadNetwork";
 import type { Section, SectionLocation } from "../network/types";
 import { seededRandom } from "../random";
 import { findRouteBetweenLocations } from "../routing/route";
+import { laneRouteOf } from "./laneRoute";
 import { pathOf } from "./path";
 import type { Traffic } from "./Traffic";
 import { CAR_SPEED_METERS_PER_SECOND, Vehicle } from "./vehicle";
@@ -9,14 +11,18 @@ import { CAR_SPEED_METERS_PER_SECOND, Vehicle } from "./vehicle";
 /**
  * Keeps `count` cars on the network, as a simulation component stepped after
  * `Traffic` (`docs/traffic.md`, Spawning): below `count`, one new car a step,
- * from a random place to another.
+ * from a random place to another, in lanes picked at random.
  */
 export class Spawning {
   private readonly random: () => number;
 
-  /** The same `seed` on the same network → the same cars. */
+  /**
+   * The same `seed` on the same network → the same cars. `laneGraph` must be
+   * the network's own.
+   */
   constructor(
     private readonly network: RoadNetwork,
+    private readonly laneGraph: LaneGraph,
     private readonly traffic: Traffic,
     private readonly count: number,
     seed: number,
@@ -41,7 +47,9 @@ export class Spawning {
     if (route === null) {
       return;
     }
-    const path = pathOf(this.network, route);
+    const path = pathOf(
+      laneRouteOf(this.network, this.laneGraph, route, this.random),
+    );
     if (path.lines.length > 0) {
       this.traffic.add(new Vehicle(path, CAR_SPEED_METERS_PER_SECOND));
     }

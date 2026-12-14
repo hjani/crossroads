@@ -31,7 +31,13 @@ import {
   type Biarc,
 } from "./biarc";
 import { fromTheOtherSide, type Crossing } from "./crossing";
-import { distance, lerp, unitDirection, type Vec2 } from "./point";
+import {
+  distance,
+  lerp,
+  SAME_POINT_METERS,
+  unitDirection,
+  type Vec2,
+} from "./point";
 import {
   nearestPointOnSegment,
   nearestPointsBetweenSegments,
@@ -331,8 +337,9 @@ export function trimPrimitive(
 /**
  * A line moved `offset` meters square to itself, to its right looking from
  * `from` toward `to`: a line of the same shape, every point moved along its
- * own normal. Negative → to the left. Null where an arc piece would reach or
- * pass its center (`offsetArc`).
+ * own normal. Negative → to the left. Null where a piece has no moved shape:
+ * an arc that would reach or pass its center (`offsetArc`), or a straight
+ * shorter than `SAME_POINT_METERS`, with no heading to be square to.
  *
  * Right is fixed by the world, not by the view: Y up → the right of a
  * heading `d` is `d × ŷ = (−d.z, d.x)`.
@@ -361,7 +368,9 @@ export function offsetPrimitive(
 ): PrimitiveLine | null {
   switch (geometry.kind) {
     case "straight":
-      return { ...offsetSegment(from, to, offset), geometry };
+      return distance(from, to) < SAME_POINT_METERS
+        ? null
+        : { ...offsetSegment(from, to, offset), geometry };
     case "arc": {
       const arc = offsetArc(from, to, geometry.via, offset);
       return arc === null

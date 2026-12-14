@@ -388,7 +388,7 @@ cooperation between them. First, finding the way there.
       boxes
 - [x] `N` cars with random destinations, replaced on arrival, all cleared
       on an edit. Seeded generator
-- [ ] lanes: cars drive the lane graph instead of the centerlines, lanes
+- [x] lanes: cars drive the lane graph instead of the centerlines, lanes
       picked backward from the goal so no lane change is needed
 
 ## Backlog

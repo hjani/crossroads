@@ -6,9 +6,38 @@
   arrival, replaced by a new one.
 - Every car on its own: no collisions, no following distance, no right of
   way.
-- Out of scope for now: lanes, junction rules, speeding up or slowing down.
-  - → cars drive along section centerlines; cars driving opposite ways share
-    one line.
+- Cars drive the lane graph (`docs/lanes.md`): lanes along roadways,
+  connections across junctions.
+- Out of scope for now: lane changes, junction rules, speeding up or slowing
+  down.
+
+## Lane route
+
+- The lanes a car drives along its route (`docs/routing.md`): a lane per
+  step, and the connection between each two in a row.
+  - Picked per car; routing stays on the network.
+- `k`: a step of the route. `V_k`: its viable lanes, from which the rest of
+  the route can be driven with no lane change. `l_k`: the lane picked for it.
+- Backward, from the goal:
+  - `V_last`: every lane of the last step's direction → any of them reaches
+    the goal.
+  - `V_k`: the lanes of step `k` with a connection into `V_{k+1}`.
+- Forward, from the start:
+  - `l_0`: random from `V_0`.
+  - `l_{k+1}`: random among the connections leaving `l_k` that reach
+    `V_{k+1}`.
+    - Not from `V_{k+1}` alone: two viable lanes need not be connected.
+    - `l_k` is in `V_k` → at least one such connection → never stuck.
+- No lane changes → a turn far ahead decides the lane from the start.
+- Every two roads meeting at a node connect, and a route never U-turns →
+  `V_k` is never empty.
+  - Empty: routing and lanes disagree → a bug, throws.
+- Start and goal: the point at the route's `s` on the centerline, then the
+  nearest place on the lane, in meters from the lane's entry.
+  - A lane is its centerline moved sideways → the nearest place is the one
+    straight across.
+  - A point inside a junction, past a lane's end → that end.
+- Stamped with its route's network version.
 
 ## Path
 
@@ -20,19 +49,18 @@
 - How far along it (`PathProgress`): a line's index, and `s`, meters along
   that line from its `from`.
   - Only grows as the car drives.
-- Built from a route (`docs/routing.md`), a line per step:
-  - the step's section centerline, reversed for `−1`
-  - the first cut to start at the route's start, the last to end at its goal
-    - start and goal on one section → one line, between them
-  - → a section location's `s` is already meters along the centerline: no
-    conversion.
+- Built from a lane route, in driving order:
+  - its lanes' centerlines, and between each two the connection's pieces
+  - the first lane cut to start at the start, the last to end at the goal
+    - one lane → one line, between them
 - A line with about zero length is left out: it has no heading.
-  - → a start exactly on a node heads along the first line that has length.
+  - → a zero-length connection adds nothing.
+  - → a start at a lane's exit heads along the first line that has length.
   - → start and goal at one place → a path of no lines.
-- Centerlines meet at the node, not always tangent → where two lines meet at
-  an angle, the car's heading jumps.
-- Stamped with its route's network version: its shapes are valid only for
-  that one.
+- A connection leaves and arrives in its lanes' heading → the heading never
+  jumps where two lines meet.
+- Stamped with its lane route's network version: its shapes are valid only
+  for that one.
 
 ## Vehicle
 
@@ -56,14 +84,16 @@
 
 - Keeps `N` cars on the network: below that, a new one each until there are
   `N` again.
-- A new car: a random start and a random goal, and the route between them.
+- A new car: a random start and a random goal, the route between them, and
+  its lane route.
   - A random place: a section chosen in proportion to its length, then `s`
     uniform along it → spread evenly per meter of road.
   - No route (parts that don't connect) → no car; tried again next step.
   - Arrived from the start (start and goal at one place) → no car, the same
     way.
     - → every car on the network can be drawn.
-- Random numbers from a generator of its own, seeded by a number passed in.
+- Random numbers from a generator of its own, seeded by a number passed in:
+  the places and the lanes.
   - → the same seed, the same cars → tests get exact answers.
   - Not `Math.random`: it can't be seeded.
 - Empty network → no cars.
@@ -86,8 +116,8 @@
 
 ## Relationship to other modules
 
-- In `src/core/traffic/`, after `routing/`: reads the network and finds
-  routes through their public API.
+- In `src/core/traffic/`, after `routing/`: reads the network and the lane
+  graph, and finds routes, through their public API.
 - Two simulation components (`docs/simulation.md`), in this order:
   - traffic: the cars, moving, removing those arrived or out of date
   - spawning: filling back up to `N`
