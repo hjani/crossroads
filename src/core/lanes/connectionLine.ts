@@ -129,7 +129,8 @@ export function connectionLine(
  * A connection moved `offset` meters square to itself, to its right the way
  * it runs, piece by piece (`offsetPrimitive`): the same shape, every heading
  * kept → still smooth at every join. Negative → to the left. Null where a
- * piece would pass its arc's center.
+ * piece has no moved shape: an arc passing its center, a straight of no
+ * length.
  */
 export function offsetConnectionLine(
   { pieces }: ConnectionLine,

@@ -212,7 +212,8 @@ describe("connectionsBetween", () => {
     ]);
   });
 
-  it("gives every turn of a 2-lane cross both lanes, lane for lane", () => {
+  it("splits a 2-lane cross: left and straight on lane 1, right on lane 2", () => {
+    // From A: B straight on, C to the right, D to the left.
     const connections = connect(
       road(A, 180, 2),
       road(B, 0, 2),
@@ -221,12 +222,16 @@ describe("connectionsBetween", () => {
     );
 
     expect(connections).toHaveLength(24);
-    for (const b of [B, C, D]) {
-      expect(pairs(connections, A, b)).toEqual([
-        [1, 1],
-        [2, 2],
-      ]);
-    }
+    const lane1Split = [
+      [1, 1],
+      [1, 2],
+    ];
+    expect(pairs(connections, A, D)).toEqual(lane1Split);
+    expect(pairs(connections, A, B)).toEqual(lane1Split);
+    expect(pairs(connections, A, C)).toEqual([
+      [2, 1],
+      [2, 2],
+    ]);
   });
 
   it("pairs lanes by number, whatever order they come in", () => {
@@ -361,6 +366,28 @@ describe("connectionsBetween, lanes side by side", () => {
     expectJustUnder(inner.radius, 17.5 + 8 * Math.SQRT2);
     expect(outer.radius - inner.radius).toBeCloseTo(LANE_WIDTH_METERS);
     expectAt(outer.center, inner.center);
+  });
+
+  it("joins equally wide roads end to end lane by lane, each at a point", () => {
+    // Two lanes into two, exits and entries one point each: lane 1's
+    // connection has no length, so nothing to move sideways for lane 2.
+    const at = (i: number) => (i - 0.5) * LANE_WIDTH_METERS;
+    const connections = connectionsBetween(
+      [1, 2].map((i) => lane(A, i, vec(-20, at(i)), vec(0, at(i)))),
+      [1, 2].map((j) => lane(B, j, vec(0, at(j)), vec(20, at(j)))),
+      NO_OUTLINE,
+    );
+
+    expect(pairs(connections, A, B)).toEqual([
+      [1, 1],
+      [2, 2],
+    ]);
+    for (const { incoming, centerline } of connections) {
+      for (const piece of centerline.pieces) {
+        expectAt(piece.from, incoming.centerline.to);
+        expectAt(piece.to, incoming.centerline.to);
+      }
+    }
   });
 
   it("shapes the extra lane of a merge on its own", () => {

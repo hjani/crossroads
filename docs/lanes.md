@@ -81,14 +81,16 @@
 
 ### Which lanes connect
 
-![Three panels, each showing one road's connections. 1: a 3-lane road meeting a 2-lane road end to end, the lanes spread both ways. 2: a 3-lane road into a cross of 1-, 2- and 1-lane roads: lane 1 turns left, lane 2 goes straight, lane 3 goes straight and turns right. 3: the 3-lane stem of a T into 1-lane arms: the middle lane, in no window, takes the right turn of the lane on its right](images/lane-connections.svg)
+![Three panels, each showing one road's connections. 1: a 3-lane road meeting a 2-lane road end to end, the lanes spread both ways. 2: a 3-lane road into a cross of 1-, 2- and 1-lane roads: lane 1 turns left and goes straight, lane 2 goes straight, lane 3 turns right. 3: the 3-lane stem of a T into 1-lane arms: the middle lane, in no window, takes the right turn of the lane on its right](images/lane-connections.svg)
 
 - Decided per pair of roads: A in, B out, `n_A` and `n_B` lanes each way.
 - Lanes numbered from the centerline on both roads, `1…n`.
   - Right-hand traffic → lane 1 is the leftmost the way it runs, on every
     road → one left-to-right order.
   - Order kept → a pair's connections never cross, whatever the turn.
-  - Different pairs' connections may cross: left to conflict handling and
+  - From one road, different turns' connections never cross either
+    (Junction, below).
+  - From different roads they may cross: left to conflict handling and
     traffic lights.
 - Spread: the side with more lanes spread evenly over the other, in order →
   each of its lanes in exactly one connection.
@@ -104,13 +106,38 @@
 #### Junction
 
 - The roads A can turn into, grouped by turn: left, straight, right.
-- A group's size: `g = min(n_A, lanes of its widest road)`.
-  - Two left roads of 1 and 2 lanes → 2 left lanes, not 3.
-- Its window: `g` adjacent lanes of A.
-  - Left: the leftmost. Right: the rightmost.
-  - Straight: the middle; the leftmost with no left group, the rightmost
-    with no right group. Middle tie → toward the curb.
-- Each road B of a group, from the window:
+- Each group gets a window: adjacent lanes of A.
+- A lane never turns further left than a lane to its left.
+  - → from one road, different turns' connections never cross.
+  - Lane 1 left, lane 2 straight: fine. Lane 1 right, lane 2 left: they
+    cross.
+- `n = n_A`; a group's demand `d`: the lanes of its widest road.
+  - Two left roads of 1 and 2 lanes → `d = 2`, not 3.
+- `n = 1`: that lane is every group's window.
+- `n > 1`: no lane both left and right.
+  - → a lane takes at most two neighboring turns: left and straight, or
+    straight and right.
+- Its own lanes, `n > 1`:
+  - Each turn: 1.
+  - Straight: `min(d, n − turns)`; 0 with two turns on two lanes.
+  - Lanes left over: to the turns, up to `d` each. Not enough for both →
+    split evenly, the odd one to the left.
+- Where, left to right:
+  - Left: from lane 1. Right: ending on lane `n`.
+  - Straight: the middle of the lanes between. Tie → toward the
+    centerline.
+    - A narrower road's lanes start at the centerline too → the inner
+      lanes line up with them: no sideways move.
+- A window short of `d` shares one lane next to it, of another group:
+  - The straight first: a turn's lane. Two → the left one (toward the
+    centerline).
+  - A turn: one of the straight's own lanes, unless the straight shares
+    its lane. Both turns the same lane → the left one.
+    - Both ways → two lanes, each left and straight: one's left crosses
+      the other's straight.
+  - → a lane shared by the straight and one turn only: never left and
+    right.
+- Each road B of a group, from the window, `g` lanes wide:
   - `g ≤ n_B`: the window spread over B's lanes.
   - `g > n_B`: only `n_B` window lanes, one to one, on the turn side.
     - Never straight: at most one straight road → the widest of its group.
@@ -118,10 +145,23 @@
 - No dead lanes: a lane in no window takes the connections of its nearest
   neighbor; tie → toward the curb.
   - → the only way a pair merges at a junction.
+- Examples: `n` lanes in; left, straight, right roads of `L`, `S`, `R`
+  lanes.
+  - `n = 2`, 2/1/2: straight has no own lane, shares lane 1 → lane 1 left
+    and straight, lane 2 right.
+  - `n = 3`, 1/2/1: lane 2 straight, which shares lane 1 → lane 1 left and
+    straight, lane 3 right.
+  - `n = 3`, 2/1/2: lane 2 straight; both turns want to share it, left
+    wins → lane 1 left, lane 2 left and straight, lane 3 right.
+  - `n = 3`, 1/–/1, a T: lane 2 in no window → takes lane 3's right turn.
+  - `n = 5`, 3/1/1: left gets both spare lanes → lanes 1–3 left, 4
+    straight, 5 right.
+  - `n = 5`, 1/1/1: no turn wants the spare lanes → lane 3 straight, lane 2
+    takes its straight, lane 4 lane 5's right.
 
 ### Shape
 
-![Six panels, each a small network laid out by the project's code. 1: lane ends set far back by two roads at sharp angles; one curve from exit to entry cuts across the inside corner C, off the road, while straight on, a turn near K and straight on stays on it. 2: the turn close up: tangent to both lane lines, T before and after K, its center M, R − c from M to C. 3: a cross: from S, left round the far corner, right round the near one, and straight on. 4: a turn past a road: the corners on its inside, the side road's mouth between them. 5: two lanes turning side by side, lane 1 being lane 2's turn moved by v round the same M. 6: two lanes into one, lane lines parallel, no corner: lane 2 merges in a biarc](images/lane-connection-shape.svg)
+![Six panels, each a small network laid out by the project's code. 1: lane ends set far back by two roads at sharp angles; one curve from exit to entry cuts across the inside corner C, off the road, while straight on, a turn near K and straight on stays on it. 2: the turn close up: tangent to both lane lines, T before and after K, its center M, R − c from M to C. 3: a cross: from S, left round the far corner, right round the near one, and straight on. 4: a turn past a road: the corners on its inside, the side road's mouth between them. 5: two lanes turning side by side, lane 2 being lane 3's turn moved by v round the same M. 6: two lanes into one, lane lines parallel, no corner: lane 2 merges in a biarc](images/lane-connection-shape.svg)
 
 - Straights and circle arcs, end to end: `ConnectionLine`, a list of pieces.
   - → shapes the geometry already measures exactly → where two paths
@@ -187,6 +227,8 @@
   - Moving keeps every heading → still smooth; `v` apart all along → never
     crossing or overlapping.
   - One that would pass an arc's center → shaped on its own.
+  - A connection of no length has no heading, no side to move to → each one
+    shaped on its own.
 - The extra pair of a merge or a split is beside no other: a group alone,
   shaped on its own.
   - 3 into 2: `1→1`, `2→2` side by side, `3→2` alone.

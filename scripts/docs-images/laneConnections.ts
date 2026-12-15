@@ -114,8 +114,8 @@ ${scenePanel(
 )}
 <text x="${column(0)}" y="${bottom + 26}">Wider spread over narrower, both ways:</text>
 <text x="${column(0)}" y="${bottom + 46}">3 into 2 → 1→1, 2→2, 3→2.</text>
-<text x="${column(1)}" y="${bottom + 26}">A window per turn group: left 1 lane,</text>
-<text x="${column(1)}" y="${bottom + 46}">straight 2 in the middle, right 1.</text>
+<text x="${column(1)}" y="${bottom + 26}">A window per turn group: left 1 lane, right 1,</text>
+<text x="${column(1)}" y="${bottom + 46}">straight 1 between, sharing lane 1 for a 2nd.</text>
 <text x="${column(2)}" y="${bottom + 26}">Lane 2 is in no window: it takes the</text>
 <text x="${column(2)}" y="${bottom + 46}">connections of lane 3 (dashed).</text>
 <text x="${column(0)}" y="${bottom + 84}" font-size="12" fill="${MUTED}">Lanes numbered from the centerline, right-hand traffic. Panels 2 and 3 draw only the connections from A.</text>`,

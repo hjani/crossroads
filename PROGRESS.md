@@ -395,6 +395,9 @@ cooperation between them. First, finding the way there.
 
 Wanted, but not part of a milestone yet.
 
+- [ ] lanes: several roads of one turn at a junction (a Y, two lefts at
+      different angles) can still cross. Split the group's window by
+      angle, the sharper turn on the outer lanes
 - [ ] rebuild only what changed in the road surface, and decide how the view
       learns what that is.
 - [ ] level of detail for arc tessellation

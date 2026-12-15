@@ -61,25 +61,33 @@ export function spreadPairs(m: number, n: number): LanePair[] {
  * Junction.
  *
  * - group: A's turns of one kind — left, straight or right
- * - `g`: its size, `min(n, lanes of its widest road)`
- * - `s`: how many of A's lanes lie left of its window (`windowStart`) → the
- *   window is A's lanes `s + 1…s + g`
+ * - its demand: the lanes of its widest road
+ * - its window: A's lanes `s + 1…s + g` (`groupWindows`)
  * - a turn into road B, `n_B` lanes:
  *   - `g ≤ n_B` → `spreadPairs(g, n_B)`, A's lanes moved up by `s`
  *   - `g > n_B` → `n_B` window lanes, one to one, on the turn side: the
  *     first `n_B` turning left, the last `n_B` turning right
- *   - never straight on: the only turn in its group → `g ≤ n_B`
+ *   - never straight on: a window is never wider than its demand, and the
+ *     straight group has one road
  * - a lane of A in no window → no dead lane (`fillDeadLanes`)
  */
 export function junctionPairs(n: number, turns: readonly Turn[]): LanePair[][] {
-  const widest = new Map<TurnKind, number>();
+  const demand = new Map<TurnKind, number>();
   for (const { kind, lanes } of turns) {
-    widest.set(kind, Math.max(widest.get(kind) ?? 0, lanes));
+    demand.set(kind, Math.max(demand.get(kind) ?? 0, lanes));
   }
+  const windows = groupWindows(
+    n,
+    demand.get("left") ?? 0,
+    demand.get("straight") ?? 0,
+    demand.get("right") ?? 0,
+  );
 
   const pairs = turns.map(({ kind, lanes }) => {
-    const g = Math.min(n, widest.get(kind) ?? lanes);
-    const s = windowStart(kind, g, n, widest);
+    if (kind === "uTurn") {
+      throw new Error("A junction has no U-turns");
+    }
+    const { start: s, size: g } = windows[kind];
     if (g <= lanes) {
       return spreadPairs(g, lanes).map(([i, j]): LanePair => [s + i, j]);
     }
@@ -128,37 +136,83 @@ function fillDeadLanes(n: number, pairs: readonly LanePair[][]): LanePair[][] {
   });
 }
 
+/** A group's window: A's lanes `start + 1…start + size`. */
+interface Window {
+  readonly start: number;
+  readonly size: number;
+}
+
 /**
- * `s`: how many of A's `n` lanes lie left of a group's window, the window
- * `g` lanes wide; `groups` holds every kind of turn A makes.
+ * Each group's window among A's `n` lanes, given each group's demand: `d_L`,
+ * `d_S`, `d_R`, 0 for a group A doesn't have. See `docs/lanes.md`, Junction.
  *
- * - left → `0`: the leftmost lanes
- * - right → `n − g`: the rightmost
- * - straight → `0` with no left group, `n − g` with no right group, else
- *   the middle, a tie toward the curb:
+ * `n = 1` → lane 1 for every group. Else, `t` the number of turn groups:
  *
- *       s = ⌈(n − g) / 2⌉
+ * - own lanes: each turn 1, the straight `c = min(d_S, n − t)`
+ * - spare `r = n − t − c` to the turns, up to `w = d − 1` more each; one at
+ *   a time, left first, a turn dropping out at its `w`:
+ *   - left gets `⌈r/2⌉`, or more where right drops out early: `r − w_R`
+ *
+ *         x_L = min(w_L, max(⌈r/2⌉, r − w_R)),   x_R = min(w_R, r − x_L)
+ *
+ *   - `r ≥ w_L + w_R` → each its `w`; what's left over stays in no window
+ * - left from lane 1, right ending on lane `n`, the straight in the middle
+ *   of the lanes between, a tie toward the centerline
+ * - a window short of its `d` shares one lane next to it:
+ *   - the straight: a turn's lane, left before right
+ *   - a turn: the straight's own lane on its side, if it has one and isn't
+ *     sharing this turn's; a single own lane wanted by both → left
+ *     - both ways → each lane left and straight: one's left crosses the
+ *       other's straight
+ *   - short → every spare lane taken → no lane between it and the lane it
+ *     shares
+ *   - a lane is shared by the straight and one turn only → never left and
+ *     right on one lane
  */
-function windowStart(
-  kind: TurnKind,
-  g: number,
+function groupWindows(
   n: number,
-  groups: ReadonlyMap<TurnKind, unknown>,
-): number {
-  switch (kind) {
-    case "left":
-      return 0;
-    case "right":
-      return n - g;
-    case "straight":
-      if (!groups.has("left")) {
-        return 0;
-      }
-      if (!groups.has("right")) {
-        return n - g;
-      }
-      return Math.ceil((n - g) / 2);
-    case "uTurn":
-      throw new Error("A junction has no U-turns");
+  dLeft: number,
+  dStraight: number,
+  dRight: number,
+): Record<"left" | "straight" | "right", Window> {
+  if (n === 1) {
+    const lane1 = { start: 0, size: 1 };
+    return { left: lane1, straight: lane1, right: lane1 };
   }
+  const hasLeft = dLeft > 0;
+  const hasRight = dRight > 0;
+  const t = (hasLeft ? 1 : 0) + (hasRight ? 1 : 0);
+  const c = Math.min(dStraight, n - t);
+  const r = n - t - c;
+  const wLeft = Math.max(dLeft - 1, 0);
+  const wRight = Math.max(dRight - 1, 0);
+  const xLeft = Math.min(wLeft, Math.max(Math.ceil(r / 2), r - wRight));
+  const xRight = Math.min(wRight, r - xLeft);
+
+  const ownLeft = (hasLeft ? 1 : 0) + xLeft;
+  const ownRight = (hasRight ? 1 : 0) + xRight;
+  const straightStart = ownLeft + Math.floor((n - ownLeft - ownRight - c) / 2);
+
+  const straightShares = c < dStraight && t > 0;
+  const straightSharesLeft = straightShares && hasLeft;
+  const straightSharesRight = straightShares && !hasLeft;
+  const leftShares = ownLeft < dLeft && c > 0 && !straightSharesLeft;
+  const rightShares =
+    ownRight < dRight &&
+    c > 0 &&
+    !straightSharesRight &&
+    !(leftShares && c === 1);
+
+  const plusOne = (shares: boolean) => (shares ? 1 : 0);
+  return {
+    left: { start: 0, size: ownLeft + plusOne(leftShares) },
+    straight: {
+      start: straightStart - plusOne(straightSharesLeft),
+      size: c + plusOne(straightShares),
+    },
+    right: {
+      start: n - ownRight - plusOne(rightShares),
+      size: ownRight + plusOne(rightShares),
+    },
+  };
 }

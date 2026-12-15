@@ -29,6 +29,9 @@ import {
   TWO_LANE_PROFILE,
 } from "../../src/input/SectionSettings";
 import { polylineBetween } from "../../src/render/tessellate";
+
+/** As in `laneConnections.ts`: no preset has 3 lanes. */
+const THREE_LANE_PROFILE: RoadProfile = { width: 22, lanesPerDirection: 3 };
 import {
   junctionShape,
   LAYOUT_STYLE,
@@ -315,9 +318,19 @@ function pastARoad(): Panel {
 
 /** Panel 5: two lanes turning side by side, one shape moved. */
 function sideBySide(): Panel {
-  const junction = longSetbackJunction(TWO_LANE_PROFILE, 50);
+  // As `longSetbackJunction`, but A has 3 lanes and D, the only left turn,
+  // 1: lane 1 turns left, lanes 2 and 3 right (`docs/lanes.md`, Junction).
+  const junction = laneJunction(
+    [
+      { degrees: 180, profile: THREE_LANE_PROFILE },
+      { degrees: 90, profile: TWO_LANE_PROFILE },
+      { degrees: 210, profile: ONE_LANE_PROFILE },
+      { degrees: 60, profile: TWO_LANE_PROFILE },
+    ],
+    50,
+  );
   const [a, b] = junction.sections;
-  // Lane 1, then lane 2: turning right, lane 2 is the inner one.
+  // Lane 2, then lane 3: turning right, lane 3 is the inner one.
   const [outer, inner] = connectionsFrom(junction, a, b);
   const { k, arc, c } = turnMarks(junction, inner);
   const outerArc = arcOf(outer);
@@ -348,11 +361,11 @@ function sideBySide(): Panel {
       marks.map((mark) => mark.upright).join("") +
       label({ x: m.x - 0.5, z: m.z + 0.7 }, "M", size, "end") +
       label({ x: c.x - 0.7, z: c.z - 0.7 }, "C", size, "end") +
-      label({ x: m.x - 4, z: 0.4 }, "1", size) +
-      label({ x: m.x - 4, z: 3.2 }, "2", size),
+      label({ x: m.x - 4, z: 3.2 }, "2", size) +
+      label({ x: m.x - 4, z: 6.2 }, "3", size),
     caption: [
-      `Lane 2 turns at R = ${arc.radius.toFixed(2)} m, as wide as C allows;`,
-      `lane 1 is it moved by v: ${outerArc.radius.toFixed(2)} m round the same`,
+      `Lane 3 turns at R = ${arc.radius.toFixed(2)} m, as wide as C allows;`,
+      `lane 2 is it moved by v: ${outerArc.radius.toFixed(2)} m round the same`,
       "M, v apart all along.",
     ],
   };

@@ -141,8 +141,8 @@ describe("turnArrowsOf", () => {
   });
 
   it("splits the turns over the lanes as their connections do", () => {
-    // 3 lanes in; 1 lane left and right, 2 straight on: lane 1 turns left,
-    // 2 goes straight, 3 goes straight or right (`docs/lanes.md`).
+    // 3 lanes in; 1 lane left and right, 2 straight on: lane 1 goes left or
+    // straight, 2 goes straight, 3 turns right (`docs/lanes.md`).
     const network = new RoadNetwork();
     const road = network.addSection(
       vec(0, 0),
@@ -155,9 +155,9 @@ describe("turnArrowsOf", () => {
 
     const { arrows } = arrowsAlong(network, road.id);
     expect(arrows.map(({ lane, turns }) => [lane.index, turns])).toEqual([
-      [1, { left: true, straight: false, right: false }],
+      [1, { left: true, straight: true, right: false }],
       [2, { left: false, straight: true, right: false }],
-      [3, { left: false, straight: true, right: true }],
+      [3, { left: false, straight: false, right: true }],
     ]);
   });
 });

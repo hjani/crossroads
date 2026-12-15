@@ -163,7 +163,8 @@ interface ShapedPair {
  *   - lane `i` lies `(i − ½)·v` right of its road's centerline, on both roads
  *     → the moved shape starts at its own lane's exit and ends at its own
  *     lane's entry
- *   - where the move would pass an arc's center: shaped on its own instead
+ *   - where the move has no shape (`offsetConnectionLine`) — past an arc's
+ *     center, or a connection of no length: shaped on its own instead
  */
 function shapeSideBySide(
   pairs: readonly LanePair[],
