@@ -6,7 +6,7 @@ import { findRouteBetweenLocations } from "../routing/route";
 import { laneRouteOf } from "./laneRoute";
 import { pathOf } from "./path";
 import type { Traffic } from "./Traffic";
-import { CAR_SPEED_METERS_PER_SECOND, Vehicle } from "./vehicle";
+import { Vehicle } from "./vehicle";
 
 /**
  * Keeps `count` cars on the network, as a simulation component stepped after
@@ -51,7 +51,7 @@ export class Spawning {
       laneRouteOf(this.network, this.laneGraph, route, this.random),
     );
     if (path.lines.length > 0) {
-      this.traffic.add(new Vehicle(path, CAR_SPEED_METERS_PER_SECOND));
+      this.traffic.add(new Vehicle(path));
     }
   }
 

@@ -2,14 +2,16 @@ import {
   lineDirectionAt,
   lineLength,
   pointOnLine,
+  primitivesOf,
   trimLine,
   type Line,
+  type PrimitiveLine,
 } from "../geometry/lineGeometry";
 import { SAME_POINT_METERS, type Vec2 } from "../geometry/point";
 import type { LaneRoute } from "./laneRoute";
 
 /** A line of a path, `from → to` the way the car drives it. */
-export interface PathLine extends Line {
+export interface PathLine extends PrimitiveLine {
   /** In meters, along the line. */
   readonly length: number;
 }
@@ -46,6 +48,8 @@ export interface PathProgress {
  * - last lane: `L − goal` cut off its end
  * - one lane: both cuts, on one line
  *
+ * A biarc lane is split at its join into its two pieces.
+ *
  * A line shorter than `SAME_POINT_METERS` is left out: it has no heading.
  * → a zero-length connection adds nothing; start and goal at one place → no
  * lines.
@@ -75,8 +79,8 @@ export function pathOf(route: LaneRoute): Path {
 
 /**
  * `line`, `length` meters long, with `cutStart` and `cutEnd` meters cut off
- * its ends, added to `lines` — unless what is left is shorter than
- * `SAME_POINT_METERS`.
+ * its ends, added to `lines` piece by piece — leaving out what is shorter
+ * than `SAME_POINT_METERS`, the whole of it or a piece.
  */
 function pushCut(
   lines: PathLine[],
@@ -85,8 +89,7 @@ function pushCut(
   cutStart = 0,
   cutEnd = 0,
 ): void {
-  const left = length - cutStart - cutEnd;
-  if (left < SAME_POINT_METERS) {
+  if (length - cutStart - cutEnd < SAME_POINT_METERS) {
     return;
   }
   // An uncut line is kept as it is: trimming an arc works out both its ends
@@ -95,7 +98,12 @@ function pushCut(
     cutStart === 0 && cutEnd === 0
       ? line
       : trimLine(line.from, line.to, line.geometry, cutStart, cutEnd);
-  lines.push({ ...cut, length: left });
+  for (const piece of primitivesOf(cut.from, cut.to, cut.geometry)) {
+    const pieceLength = lineLength(piece.from, piece.to, piece.geometry);
+    if (pieceLength >= SAME_POINT_METERS) {
+      lines.push({ ...piece, length: pieceLength });
+    }
+  }
 }
 
 /** The point a progress has reached on a path. */
@@ -142,7 +150,7 @@ export function advanceAlong(
 }
 
 /** The line a progress is on; throws for one off the path. */
-function lineAt(path: Path, progress: PathProgress): PathLine {
+export function lineAt(path: Path, progress: PathProgress): PathLine {
   const line: PathLine | undefined = path.lines[progress.line];
   if (line === undefined) {
     throw new Error(

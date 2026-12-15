@@ -78,6 +78,31 @@ function rightAngleBend(): RoadNetwork {
   return network;
 }
 
+/**
+ * One biarc section, an S: a quarter circle around (0, 20) from (0, 0),
+ * leaving toward +x, to the join (20, 20); then a quarter circle around
+ * (40, 20) to (40, 40), arriving toward +x. Lane +1 lies right of the way it
+ * runs: toward +z at the start → inside the first circle, outside the second.
+ */
+function sCurve(): { network: RoadNetwork; section: Section } {
+  const d = 20 * Math.SQRT1_2;
+  const network = new RoadNetwork();
+  const section = network.addSection(
+    vec(0, 0),
+    vec(40, 40),
+    {
+      kind: "biarc",
+      biarc: {
+        join: vec(20, 20),
+        first: { kind: "arc", via: vec(d, 20 - d) },
+        second: { kind: "arc", via: vec(40 - d, 20 + d) },
+      },
+    },
+    TEST_ROAD_PROFILE,
+  );
+  return { network, section };
+}
+
 // 100 m toward +x, a 0.5 m jog toward +z, then 50 m on toward +z.
 const bend: Path = {
   lines: [
@@ -174,6 +199,46 @@ describe("pathOf", () => {
     expect(distance(from, vec(50, 0))).toBeCloseTo(radius);
     expect(length).toBeCloseTo((40 * radius) / 50);
     expect(lineLength(from, to, geometry)).toBeCloseTo(length);
+  });
+
+  it("splits a biarc lane at its join into two arcs", () => {
+    const { network, section } = sCurve();
+    const laneRoute = laneRouteBetween(
+      network,
+      pointAlong(network, section, 5),
+      pointAlong(network, section, section.length - 5),
+    );
+
+    const { lines } = pathOf(laneRoute);
+
+    expect(lines).toHaveLength(2);
+    const [first, second] = lines;
+    expect(first.geometry.kind).toBe("arc");
+    expect(second.geometry.kind).toBe("arc");
+    expect(distance(first.from, vec(0, 20))).toBeCloseTo(20 - v / 2);
+    expect(distance(second.to, vec(40, 20))).toBeCloseTo(20 + v / 2);
+    expectAt(first.to, 20 - v / 2, 20);
+    expect(second.from).toEqual(first.to);
+    const arriving = lineDirectionAt(first.from, first.to, first.geometry, 1);
+    const leaving = lineDirectionAt(second.from, second.to, second.geometry, 0);
+    expectAt(leaving, arriving.x, arriving.z);
+    expect(first.length + second.length).toBeCloseTo(
+      laneRoute.goal - laneRoute.start,
+    );
+  });
+
+  it("keeps only the second arc of a biarc lane cut past its join", () => {
+    const { network, section } = sCurve();
+
+    const { lines } = pathBetween(
+      network,
+      pointAlong(network, section, 40),
+      pointAlong(network, section, section.length - 5),
+    );
+
+    expect(lines).toHaveLength(1);
+    expect(lines[0].geometry.kind).toBe("arc");
+    expect(distance(lines[0].from, vec(40, 20))).toBeCloseTo(20 + v / 2);
   });
 
   it("leaves out a connection with no length", () => {

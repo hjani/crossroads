@@ -1,4 +1,5 @@
 import type { Vec2 } from "../geometry/point";
+import { CAR, SpeedProfile, type DrivingParameters } from "./driving";
 import {
   advanceAlong,
   directionOnPath,
@@ -7,25 +8,31 @@ import {
   type PathProgress,
 } from "./path";
 
-/** How fast every car drives: about 50 km/h, a town's speed. */
-export const CAR_SPEED_METERS_PER_SECOND = 14;
-
 /**
- * A car driving a path at a constant speed. See `docs/traffic.md`, Vehicle.
- * Position and heading are worked out from its progress, never kept.
+ * A car driving a path: from rest, as fast as its speed profile allows. See
+ * `docs/traffic.md`, Vehicle, and `docs/driving.md`, Moving. Position and
+ * heading are worked out from its progress, never kept.
  */
 export class Vehicle {
   private progress: PathProgress = { line: 0, s: 0 };
+  private currentSpeed = 0;
+  private readonly profile: SpeedProfile;
 
-  /** `speed` in meters per second. */
   constructor(
     readonly path: Path,
-    readonly speed: number,
-  ) {}
+    private readonly parameters: DrivingParameters = CAR,
+  ) {
+    this.profile = new SpeedProfile(path, parameters);
+  }
 
   /** The network version its path was built on; valid only for that one. */
   get version(): number {
     return this.path.version;
+  }
+
+  /** How fast it is going, in m/s. */
+  get speed(): number {
+    return this.currentSpeed;
   }
 
   /** At the end of its path; from the start on a path of no lines. */
@@ -38,11 +45,24 @@ export class Vehicle {
     );
   }
 
-  /** `speed·dt` meters on, `dt` in seconds. Nothing once arrived. */
+  /**
+   * `dt` seconds on, `dt` in seconds: the speed first, sped up by `a·dt` but
+   * no faster than allowed where the car is, then `speed·dt` meters on.
+   * Nothing once arrived.
+   */
   step(dt: number): void {
-    if (!this.arrived) {
-      this.progress = advanceAlong(this.path, this.progress, this.speed * dt);
+    if (this.arrived) {
+      return;
     }
+    this.currentSpeed = Math.min(
+      this.currentSpeed + this.parameters.acceleration * dt,
+      this.profile.allowedAt(this.progress),
+    );
+    this.progress = advanceAlong(
+      this.path,
+      this.progress,
+      this.currentSpeed * dt,
+    );
   }
 
   /** Where it is. Throws on a path of no lines: it is nowhere. */

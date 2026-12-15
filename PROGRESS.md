@@ -390,6 +390,13 @@ cooperation between them. First, finding the way there.
       on an edit. Seeded generator
 - [x] lanes: cars drive the lane graph instead of the centerlines, lanes
       picked backward from the goal so no lane change is needed
+- [x] driving (`docs/driving.md`): cars start from rest, slow for curves in
+      time and stop at the goal. A speed limit per line from sideways
+      acceleration, and a speed profile per path
+- [ ] more realistic turning (bicycle model): the front axle follows
+      the path, the rear trails a wheelbase behind and cuts inside in curves.
+      The rear axle is kept and moved each step → `traffic.md`'s "position
+      and heading are not kept" goes
 
 ## Backlog
 

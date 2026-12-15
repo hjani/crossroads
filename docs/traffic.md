@@ -8,8 +8,8 @@
   way.
 - Cars drive the lane graph (`docs/lanes.md`): lanes along roadways,
   connections across junctions.
-- Out of scope for now: lane changes, junction rules, speeding up or slowing
-  down.
+- How fast a car drives: `docs/driving.md`.
+- Out of scope for now: lane changes, junction rules.
 
 ## Lane route
 
@@ -44,6 +44,7 @@
 - What a car drives: lines end to end, in driving order.
   - Each runs the way the car drives it, `from → to`.
   - Each starts where the one before ends.
+  - Each is a straight or an arc: a biarc lane is split at its join.
   - Knows no sections or nodes, only shapes → how a path is built can change
     without changing how it is driven.
 - How far along it (`PathProgress`): a line's index, and `s`, meters along
@@ -64,16 +65,16 @@
 
 ## Vehicle
 
-- Keeps: its path, its progress along it, and its speed.
+- Keeps: its path, its progress along it, its speed, and its speed profile.
   - Its network version is its path's.
-- Speed: constant, the same for every car.
+- Speed: from rest, changing as it drives (`docs/driving.md`).
 - Position and heading are not kept: worked out from the progress, as the
   point and the direction along its line there.
   - → they can never disagree with the path.
 
 ## Moving
 
-- Each step: `s += v·Δt`.
+- Each step: the speed first (`docs/driving.md`), then `s += v·Δt`.
 - Past its line's end → the rest carried into the next line, as many lines
   as it takes.
   - → a line shorter than one step is passed whole.
