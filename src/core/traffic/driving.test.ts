@@ -34,6 +34,7 @@ const PARAMETERS: DrivingParameters = {
   acceleration: 1,
   deceleration: 2,
   lateralAcceleration: 1,
+  wheelbase: 3,
 };
 
 /**

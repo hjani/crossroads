@@ -4,7 +4,7 @@ import { lineAt, type Path, type PathProgress } from "./path";
 
 /**
  * How a car drives, the same for every car (`docs/driving.md`, Parameters).
- * Speeds in m/s, accelerations in m/s².
+ * Speeds in m/s, accelerations in m/s², lengths in meters.
  */
 export interface DrivingParameters {
   /** `v0`: on a straight, nothing ahead. */
@@ -15,14 +15,20 @@ export interface DrivingParameters {
   readonly deceleration: number;
   /** `a_lat`: kept, in a curve. */
   readonly lateralAcceleration: number;
+  /** `L`: front axle to rear axle. */
+  readonly wheelbase: number;
 }
 
-/** Every car's: a town's 50 km/h, comfortable rather than sporty. */
+/**
+ * Every car's: a town's 50 km/h, comfortable rather than sporty; a compact
+ * car's wheelbase.
+ */
 export const CAR: DrivingParameters = {
   cruiseSpeed: 14,
   acceleration: 3,
   deceleration: 4,
   lateralAcceleration: 2.5,
+  wheelbase: 2.7,
 };
 
 /**

@@ -65,21 +65,23 @@
 
 ## Vehicle
 
-- Keeps: its path, its progress along it, its speed, and its speed profile.
+- Keeps: its path, its progress along it, its speed, its speed profile, and
+  its rear axle.
   - Its network version is its path's.
 - Speed: from rest, changing as it drives (`docs/driving.md`).
-- Position and heading are not kept: worked out from the progress, as the
-  point and the direction along its line there.
-  - → they can never disagree with the path.
+- Front axle: not kept, worked out from the progress as the point on its
+  line there → it can never leave the path.
+- Rear axle and heading: as the car turns (`docs/driving.md`, Turning).
+- A path of no lines → no vehicle: nowhere to put it.
 
 ## Moving
 
-- Each step: the speed first (`docs/driving.md`), then `s += v·Δt`.
+- Each step: the speed first (`docs/driving.md`), then `s += v·Δt`, then the
+  rear axle.
 - Past its line's end → the rest carried into the next line, as many lines
   as it takes.
   - → a line shorter than one step is passed whole.
 - Stops at the last line's end: arrived, removed.
-- A path of no lines → arrived from the start, nowhere to be drawn.
 
 ## Spawning
 
@@ -90,9 +92,7 @@
   - A random place: a section chosen in proportion to its length, then `s`
     uniform along it → spread evenly per meter of road.
   - No route (parts that don't connect) → no car; tried again next step.
-  - Arrived from the start (start and goal at one place) → no car, the same
-    way.
-    - → every car on the network can be drawn.
+  - Start and goal at one place → a path of no lines → no car, the same way.
 - Random numbers from a generator of its own, seeded by a number passed in:
   the places and the lanes.
   - → the same seed, the same cars → tests get exact answers.
@@ -109,8 +109,9 @@
 
 ## Drawing
 
-- A box per car, on the ground at its place, the long
-  side along its heading.
+- A box per car, on the ground, centered between its axles, the long side
+  along its heading.
+  - → equal overhangs: the box's length less `L`, half at each end.
 - A color of its own, not a part state (`docs/part-states.md`): a car is not
   a part of the layout.
 - All cars in one draw call (instanced), refilled every frame.

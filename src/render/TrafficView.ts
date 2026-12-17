@@ -15,8 +15,8 @@ type CarMesh = THREE.InstancedMesh<THREE.BoxGeometry, THREE.MeshBasicMaterial>;
 
 /**
  * Draws the cars (`docs/traffic.md`, Drawing): a box per car, standing on the
- * ground at its position, the long side along its heading. One mesh, drawn
- * once per car (instanced), written again every frame.
+ * ground centered between its axles, the long side along its heading. One
+ * mesh, drawn once per car (instanced), written again every frame.
  */
 export class TrafficView {
   /** Add this to the scene once; the view keeps its contents up to date. */
@@ -54,13 +54,13 @@ export class TrafficView {
     }
 
     cars.forEach((car, i) => {
-      const { position: p, heading: h } = car;
+      const { frontAxle: f, rearAxle: r, heading: h } = car;
       // The box's frame: `x` along the heading, `z` to its right, `y` up.
       this.forward.set(h.x, 0, h.z);
       this.right.set(-h.z, 0, h.x);
       this.matrix
         .makeBasis(this.forward, UP, this.right)
-        .setPosition(p.x, 0, p.z);
+        .setPosition((f.x + r.x) / 2, 0, (f.z + r.z) / 2);
       this.mesh.setMatrixAt(i, this.matrix);
     });
     this.mesh.count = cars.length;

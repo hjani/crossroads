@@ -1,0 +1,214 @@
+import { arcPolyline } from "../../src/core/geometry/arc";
+import { lineLength, STRAIGHT } from "../../src/core/geometry/lineGeometry";
+import {
+  distance,
+  unitDirection,
+  type Vec2,
+} from "../../src/core/geometry/point";
+import { STEP_SECONDS } from "../../src/core/simulation/SimulationClock";
+import { CAR } from "../../src/core/traffic/driving";
+import type { PathLine } from "../../src/core/traffic/path";
+import { Vehicle } from "../../src/core/traffic/vehicle";
+import {
+  dimension,
+  EDGE,
+  HIGHLIGHT,
+  INK,
+  legend,
+  MUTED,
+  panel,
+  picture,
+  polygon,
+  squareAround,
+  svgPoint,
+} from "./svg";
+
+/**
+ * docs/driving.md, Turning: the front axle follows the path, the rear is
+ * dragged after it, cuts inside and settles on radius `√(R² − L²)`. A real
+ * `Vehicle` driven through a half circle, its wheelbase longer than a car's
+ * so the cut shows.
+ */
+
+const FRONT_COLOR = "#2f6fdb";
+const REAR_COLOR = "#2b9348";
+const TEXT_METERS = 1;
+
+/** `R` and `L`: a 6-8-10 triangle → the rear settles on radius 8. */
+const RADIUS = 10;
+const WHEELBASE = 6;
+/** The straights before and after the half circle. */
+const ENTRY = 6;
+const EXIT = 12;
+
+/** A body around its axles: `TrafficView`'s overhang, a bus's width. */
+const OVERHANG = 0.9;
+const BODY_WIDTH = 2.5;
+
+/** Where along the path, in meters, a body is drawn; one more at the goal. */
+const BODIES_AT = [3, 14, 24, 40];
+/** Where the triangle is drawn: 150° into the half circle, nearly settled. */
+const TRIANGLE_AT = ENTRY + (RADIUS * 5 * Math.PI) / 6;
+
+/** Rear track points closer than this to the last one kept are dropped. */
+const TRACK_SPACING = 0.2;
+
+interface Axles {
+  readonly front: Vec2;
+  readonly rear: Vec2;
+}
+
+function pathLine(from: Vec2, to: Vec2, via: Vec2 | null = null): PathLine {
+  const geometry = via === null ? STRAIGHT : { kind: "arc" as const, via };
+  return { from, to, geometry, length: lineLength(from, to, geometry) };
+}
+
+export function turning(): string {
+  const r = RADIUS;
+  const center = { x: 0, z: 0 };
+  const settled = Math.sqrt(r * r - WHEELBASE * WHEELBASE);
+  const lines = [
+    pathLine({ x: r, z: -ENTRY }, { x: r, z: 0 }),
+    pathLine({ x: r, z: 0 }, { x: -r, z: 0 }, { x: 0, z: r }),
+    pathLine({ x: -r, z: 0 }, { x: -r, z: -EXIT }),
+  ];
+  const car = new Vehicle(
+    { lines, version: 0 },
+    { ...CAR, wheelbase: WHEELBASE },
+  );
+
+  // Driven to the goal; `s` the front's meters along the path.
+  const axlesNow = (): Axles => ({ front: car.frontAxle, rear: car.rearAxle });
+  const rearTrack = [car.rearAxle];
+  const bodies: Axles[] = [];
+  let triangle: Axles | null = null;
+  let s = 0;
+  for (let i = 0; i < 100_000 && !car.arrived; i++) {
+    const before = s;
+    car.step(STEP_SECONDS);
+    s += car.speed * STEP_SECONDS;
+    const passed = (at: number) => before < at && at <= s;
+    if (BODIES_AT.some(passed)) {
+      bodies.push(axlesNow());
+    }
+    if (passed(TRIANGLE_AT)) {
+      triangle = axlesNow();
+    }
+    if (
+      distance(rearTrack[rearTrack.length - 1], car.rearAxle) >= TRACK_SPACING
+    ) {
+      rearTrack.push(car.rearAxle);
+    }
+  }
+  if (triangle === null) {
+    throw new Error("turning picture: the car never reached the triangle");
+  }
+  bodies.push(axlesNow());
+  rearTrack.push(car.rearAxle);
+
+  const polyline = (points: readonly Vec2[], cls: string) =>
+    `<polyline class="${cls}" points="${points.map(svgPoint).join(" ")}"/>`;
+  const dot = (p: Vec2, color: string) =>
+    `<circle cx="${p.x}" cy="${-p.z}" r="0.4" fill="${color}"/>`;
+  const label = (p: Vec2, text: string, dx: number, dz: number) =>
+    `<text x="${p.x + dx}" y="${-(p.z + dz)}" font-size="${TEXT_METERS}" ` +
+    `text-anchor="middle" dominant-baseline="middle">${text}</text>`;
+
+  // The box from `OVERHANG` behind the rear axle to as far past the front.
+  const box = ({ front, rear }: Axles) => {
+    const h = unitDirection(rear, front);
+    const n = { x: -h.z, z: h.x };
+    const corner = (p: Vec2, along: number, across: number) => ({
+      x: p.x + h.x * along + n.x * across,
+      z: p.z + h.z * along + n.z * across,
+    });
+    const w = BODY_WIDTH / 2;
+    return polygon(
+      [
+        corner(rear, -OVERHANG, -w),
+        corner(front, OVERHANG, -w),
+        corner(front, OVERHANG, w),
+        corner(rear, -OVERHANG, w),
+      ],
+      `class="body"`,
+    );
+  };
+  const axles = ({ front, rear }: Axles) =>
+    `<path class="axles" d="M${svgPoint(rear)} L${svgPoint(front)}"/>` +
+    dot(front, FRONT_COLOR) +
+    dot(rear, REAR_COLOR);
+
+  // A right-angle mark at the rear axle, between the body and the radius.
+  const { front: f, rear: b } = triangle;
+  const square = (() => {
+    const u = unitDirection(b, f);
+    const v = unitDirection(b, center);
+    const m = 0.8;
+    return polyline(
+      [
+        { x: b.x + u.x * m, z: b.z + u.z * m },
+        { x: b.x + (u.x + v.x) * m, z: b.z + (u.z + v.z) * m },
+        { x: b.x + v.x * m, z: b.z + v.z * m },
+      ],
+      "mark",
+    );
+  })();
+
+  // Boxes under the tracks, axles over them. Each dimension goes the way that
+  // puts its label outside the triangle.
+  const content =
+    bodies.map(box).join("") +
+    polyline(
+      arcPolyline(
+        { x: settled, z: 0 },
+        { x: -settled, z: 0 },
+        { x: 0, z: settled },
+        0.01,
+      ),
+      "settle",
+    ) +
+    lines
+      .map((l) =>
+        polyline(
+          l.geometry.kind === "arc"
+            ? arcPolyline(l.from, l.to, l.geometry.via, 0.01)
+            : [l.from, l.to],
+          "front",
+        ),
+      )
+      .join("") +
+    polyline(rearTrack, "rear") +
+    bodies.map(axles).join("") +
+    dimension(center, f, "R", TEXT_METERS) +
+    dimension(b, center, "√(R² − L²)", TEXT_METERS) +
+    dimension(f, b, "L", TEXT_METERS) +
+    square +
+    dot(f, FRONT_COLOR) +
+    dot(b, REAR_COLOR) +
+    dot(center, INK) +
+    label(center, "O", 0, -1.2);
+
+  const size = 520;
+  const ground = squareAround(
+    [...rearTrack, { x: r, z: r }, { x: -r, z: -EXIT }],
+    BODY_WIDTH,
+  );
+  return picture(
+    size + 40,
+    34 + size + 110,
+    `.front { fill: none; stroke: ${FRONT_COLOR}; stroke-width: 3px; vector-effect: non-scaling-stroke; }
+     .rear { fill: none; stroke: ${REAR_COLOR}; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+     .settle { fill: none; stroke: ${MUTED}; stroke-width: 1px; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+     .body { fill: #e9ecef; fill-opacity: 0.75; stroke: ${EDGE}; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+     .axles { fill: none; stroke: ${INK}; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+     .mark { fill: none; stroke: ${HIGHLIGHT}; stroke-width: 1px; vector-effect: non-scaling-stroke; }`,
+    `<text x="20" y="24" font-weight="600">Turning: the rear axle cuts inside, onto radius √(R² − L²)</text>
+${panel(20, 34, size, ground, content)}
+${legend(20, 34 + size + 30, 260, [
+  { fill: FRONT_COLOR, label: "Front axle: on the path" },
+  { fill: REAR_COLOR, label: "Rear axle: dragged after it" },
+])}
+<text x="20" y="${34 + size + 70}">R = ${r} m, L = ${WHEELBASE} m: a bus's wheelbase, not a car's 2.7 m, so the cut shows.</text>
+<text x="20" y="${34 + size + 94}" font-size="12" fill="${MUTED}">Dashed: radius √(R² − L²), where the rear settles, the body tangent to it.</text>`,
+  );
+}

@@ -4,7 +4,7 @@ import {
   STRAIGHT,
   type ArcGeometry,
 } from "../geometry/lineGeometry";
-import { distance, type Vec2 } from "../geometry/point";
+import { distance, dot, type Vec2 } from "../geometry/point";
 import type { DrivingParameters } from "./driving";
 import type { Path, PathLine } from "./path";
 import { Vehicle } from "./vehicle";
@@ -33,13 +33,15 @@ function pathOfLines(...lines: PathLine[]): Path {
 
 /**
  * Round answers: `a` = 1 m/s² → a step of 1 s adds 1 m/s; an arc of radius
- * `R` is limited to `√R`.
+ * `R` is limited to `√R`; `L` = 3 → on a circle of radius 5 the rear axle
+ * settles on `√(5² − 3²)` = 4.
  */
 const PARAMETERS: DrivingParameters = {
   cruiseSpeed: 10,
   acceleration: 1,
   deceleration: 2,
   lateralAcceleration: 1,
+  wheelbase: 3,
 };
 
 /** A simulation step, in seconds (`docs/simulation.md`). */
@@ -65,7 +67,7 @@ describe("Vehicle", () => {
 
     // Each step drives at the speed it has just reached: 1 + 2 + 3 m.
     expect(car.speed).toBe(3);
-    expectAt(car.position, 6, 0);
+    expectAt(car.frontAxle, 6, 0);
   });
 
   it("speeds up no further than the cruise speed", () => {
@@ -77,7 +79,7 @@ describe("Vehicle", () => {
 
     // 1 + 2 + … + 10 m, then 10 steps at 10 m/s.
     expect(car.speed).toBe(10);
-    expectAt(car.position, 155, 0);
+    expectAt(car.frontAxle, 155, 0);
   });
 
   it("brakes ahead of an arc, and reaches it at the arc's limit", () => {
@@ -94,7 +96,7 @@ describe("Vehicle", () => {
     );
 
     let top = 0;
-    while (car.position.x < 100) {
+    while (car.frontAxle.x < 100) {
       car.step(DT);
       top = Math.max(top, car.speed);
     }
@@ -112,28 +114,75 @@ describe("Vehicle", () => {
     }
 
     expect(car.arrived).toBe(true);
-    expectAt(car.position, 100, 50);
+    expectAt(car.frontAxle, 100, 50);
     // The last step starts under 2b·Δt² from the goal, at √(2b·d) < 2b·Δt.
     expect(car.speed).toBeLessThan(2 * PARAMETERS.deceleration * DT);
     car.step(DT);
-    expectAt(car.position, 100, 50);
+    expectAt(car.frontAxle, 100, 50);
   });
 
-  it("turns onto the next line, its heading with it", () => {
-    const car = new Vehicle(corner, PARAMETERS);
+  it("starts with its rear axle a wheelbase straight behind the front", () => {
+    const car = new Vehicle(long, PARAMETERS);
 
-    while (car.position.z === 0) {
-      car.step(1);
+    expectAt(car.frontAxle, 0, 0);
+    expectAt(car.rearAxle, -3, 0);
+    expectAt(car.heading, 1, 0);
+  });
+
+  it("drags its rear axle along a straight, a wheelbase behind", () => {
+    const car = new Vehicle(long, PARAMETERS);
+
+    car.step(1);
+    car.step(1);
+    car.step(1);
+
+    expectAt(car.frontAxle, 6, 0);
+    expectAt(car.rearAxle, 3, 0);
+  });
+
+  it("cuts inside on an arc: the rear settles on radius √(R² − L²)", () => {
+    // A full circle of radius 5 around the origin, as two half circles,
+    // leaving (5, 0) toward +z.
+    const car = new Vehicle(
+      pathOfLines(
+        arc(vec(5, 0), vec(-5, 0), vec(0, 5)),
+        arc(vec(-5, 0), vec(5, 0), vec(0, -5)),
+      ),
+      PARAMETERS,
+    );
+
+    for (let i = 0; i < 100_000 && !car.arrived; i++) {
+      car.step(DT);
     }
 
-    expect(car.position.x).toBeCloseTo(100);
+    // 31 m round, ten wheelbases: the start, straight behind, is forgotten.
+    expect(distance(car.rearAxle, vec(0, 0))).toBeCloseTo(4, 1);
+    // The body is tangent to the rear's circle.
+    expect(dot(car.heading, car.rearAxle)).toBeCloseTo(0, 1);
+  });
+
+  it("swings round onto the next line, rather than snapping to it", () => {
+    const car = new Vehicle(corner, PARAMETERS);
+
+    while (car.frontAxle.z === 0) {
+      car.step(DT);
+    }
+
+    // The front has just turned the corner; the body still points along
+    // the first line.
+    expect(car.frontAxle.x).toBeCloseTo(100);
+    expect(car.heading.x).toBeGreaterThan(0.99);
+
+    for (let i = 0; i < 100_000 && !car.arrived; i++) {
+      car.step(DT);
+    }
+
+    // 50 m on, about 17 wheelbases: the rear has come round behind.
+    expectAt(car.rearAxle, 100, 47);
     expectAt(car.heading, 0, 1);
   });
 
-  it("has arrived from the start on a path of no lines, and is nowhere", () => {
-    const car = new Vehicle(pathOfLines(), PARAMETERS);
-
-    expect(car.arrived).toBe(true);
-    expect(() => car.position).toThrow();
+  it("can't be put on a path of no lines", () => {
+    expect(() => new Vehicle(pathOfLines(), PARAMETERS)).toThrow();
   });
 });

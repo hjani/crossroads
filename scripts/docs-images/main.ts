@@ -14,6 +14,7 @@ import { roadMarkings } from "./roadMarkings";
 import { roadwayTessellation } from "./roadwayTessellation";
 import { smartArc } from "./smartArc";
 import { turnArrows } from "./turnArrows";
+import { turning } from "./turning";
 
 /**
  * Writes every documentation picture into docs/images/, drawn by the
@@ -36,6 +37,7 @@ const PICTURES: Record<string, () => string> = {
   "road-markings.svg": roadMarkings,
   "smart-arc.svg": smartArc,
   "turn-arrows.svg": turnArrows,
+  "turning.svg": turning,
 };
 
 const folder = join("docs", "images");

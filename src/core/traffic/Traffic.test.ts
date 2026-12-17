@@ -31,6 +31,7 @@ const PARAMETERS: DrivingParameters = {
   acceleration: 10,
   deceleration: 10,
   lateralAcceleration: 1,
+  wheelbase: 3,
 };
 
 describe("Traffic", () => {
@@ -47,8 +48,8 @@ describe("Traffic", () => {
 
     traffic.step(1);
 
-    expect(slow.position.x).toBeCloseTo(10);
-    expect(fast.position.x).toBeCloseTo(20);
+    expect(slow.frontAxle.x).toBeCloseTo(10);
+    expect(fast.frontAxle.x).toBeCloseTo(20);
   });
 
   it("removes a car once it has arrived, keeping the others", () => {
