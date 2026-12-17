@@ -1,5 +1,6 @@
 import type { LineGeometry } from "../geometry/lineGeometry";
 import type { Vec2 } from "../geometry/point";
+import type { Meters } from "../units";
 
 /** Identifies a node for its lifetime. Not interchangeable with SectionId. */
 export type NodeId = number & { readonly __brand: "NodeId" };
@@ -17,18 +18,18 @@ export interface Node {
  * The road across its width. Read-only, so sections share an instance.
  */
 export interface RoadProfile {
-  /** Curb to curb, in meters. */
-  readonly width: number;
+  /** Curb to curb. */
+  readonly width: Meters;
   readonly lanesPerDirection: number;
 }
 
 /**
- * A place on the network: a section, and `s`, meters along its centerline
+ * A place on the network: a section, and `s`, how far along its centerline
  * from its `from` node, `0 ≤ s ≤ length`.
  */
 export interface SectionLocation {
   readonly section: SectionId;
-  readonly s: number;
+  readonly s: Meters;
 }
 
 /** An edge between two distinct nodes. */
@@ -37,7 +38,7 @@ export interface Section {
   readonly from: NodeId;
   readonly to: NodeId;
   readonly centerlineGeometry: LineGeometry;
-  /** Length along the centerline, node to node, in meters. */
-  readonly length: number;
+  /** Along the centerline, node to node. */
+  readonly length: Meters;
   readonly profile: RoadProfile;
 }

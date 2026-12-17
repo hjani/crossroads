@@ -16,6 +16,7 @@ import {
   type Section,
   type SectionId,
 } from "../core/network/types";
+import type { Meters, Pixels } from "../core/units";
 import type { Viewport } from "../render/Viewport";
 import { GRID_PITCH_METERS, snapToGrid } from "./gridSnap";
 
@@ -42,7 +43,7 @@ import { GRID_PITCH_METERS, snapToGrid } from "./gridSnap";
  * way a point is placed, which rounds each axis on its own and is measured
  * in meters (`GRID_PITCH_METERS`).
  */
-const PICK_RADIUS_PIXELS = 12;
+const PICK_RADIUS_PIXELS: Pixels = 12;
 
 /**
  * Where a section's end will be placed.
@@ -247,6 +248,6 @@ export function withinPickRadius(
 }
 
 /** The weld radius as a distance on the ground, at the current zoom. */
-function pickRadiusMeters(viewport: Viewport): number {
-  return PICK_RADIUS_PIXELS * viewport.metersPerPixel;
+function pickRadiusMeters(viewport: Viewport): Meters {
+  return viewport.pixelsToMeters(PICK_RADIUS_PIXELS);
 }

@@ -1,12 +1,13 @@
 import { offsetLine, reverseLine, type Line } from "../geometry/lineGeometry";
 import type { Roadway } from "../layout/roadway";
 import type { SectionId } from "../network/types";
+import type { Meters } from "../units";
 
 /**
- * How wide every lane is, in meters: `v` in `docs/lanes.md`. The lane marks
- * draw their dividers by it.
+ * How wide every lane is: `v` in `docs/lanes.md`. The lane marks draw their
+ * dividers by it.
  */
-export const LANE_WIDTH_METERS = 3;
+export const LANE_WIDTH_METERS: Meters = 3;
 
 /** Which lane: `(section, ±i)`. See `docs/lanes.md`, Identity. */
 export interface LaneId {

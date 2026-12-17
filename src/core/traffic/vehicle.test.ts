@@ -5,6 +5,7 @@ import {
   type ArcGeometry,
 } from "../geometry/lineGeometry";
 import { distance, dot, type Vec2 } from "../geometry/point";
+import type { Seconds } from "../units";
 import type { DrivingParameters } from "./driving";
 import type { Path, PathLine } from "./path";
 import { Vehicle } from "./vehicle";
@@ -44,8 +45,8 @@ const PARAMETERS: DrivingParameters = {
   wheelbase: 3,
 };
 
-/** A simulation step, in seconds (`docs/simulation.md`). */
-const DT = 1 / 60;
+/** A simulation step (`docs/simulation.md`). */
+const DT: Seconds = 1 / 60;
 
 // 1 km toward +x: nothing near ahead for a while.
 const long = pathOfLines(straight(vec(0, 0), vec(1000, 0)));

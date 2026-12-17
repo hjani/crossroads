@@ -41,6 +41,8 @@ TypeScript 7 + Three.js + Vite, running in the browser.
       it.
     - `random.ts` — apart too: a seeded generator, for anything that must
       repeat. Imports nothing; any layer may import it.
+    - `units.ts` — apart too: the unit types (`Meters`, `MetersPerSecond`,
+      …). Imports nothing; any layer may import it.
   - `src/render/` — Three.js scene setup; converts core data into
     renderable geometry.
   - `src/input/` — camera pan/zoom, click/drag handling, tool-mode manager.
@@ -51,11 +53,21 @@ TypeScript 7 + Three.js + Vite, running in the browser.
   - `scripts/` — Node scripts run by hand, outside the app (currently the
     documentation pictures).
 - Coordinate system: Y is up, so the XZ plane is the ground. World units are meters.
+- A number with a unit says so in its type (`src/core/units.ts`), not in a
+  comment. Types only, no runtime cost: a plain `number` converts to a
+  unit and back, so formulas keep their operators; one unit never converts
+  to another. Derived units are not checked: `Meters / Seconds` is a plain
+  `number`. Plane geometry stays in plain numbers: all of `geometry/`, and
+  elsewhere the functions that work out shapes (junctions, connections,
+  tessellation, arrow outlines) — lengths in meters, angles in radians,
+  one unit each, nothing to mix. The constants and data types around those
+  functions still carry their unit.
 - Screen positions are client pixels (`ScreenPoint`, as pointer events
-  report them) and never mix with world coordinates. Converting between
-  the two is `Viewport`'s job, through names that say which way they go —
-  `screenToGround`, `groundToScreen`. Where a name alone could be read as
-  either, it carries its unit: `metersPerPixel`, `widthPixels`.
+  report them; `Pixels`) and never mix with world coordinates. Converting
+  between the two is `Viewport`'s job, through names that say which way
+  they go — `screenToGround`, `groundToScreen`, `pixelsToMeters`. Where a
+  name alone could be read as either, it carries its unit:
+  `metersPerPixel`, `widthPixels`.
 - Grid snapping is applied at the input layer only — `src/core/` stores
   exact, unsnapped positions.
 - Math-heavy functions (a closed-form result, a formula that can't be

@@ -18,20 +18,19 @@ import {
 } from "../geometry/point";
 import { lineCrossing } from "../geometry/segment";
 import type { JunctionOutline } from "../layout/outline";
+import type { Meters } from "../units";
 import { LANE_WIDTH_METERS } from "./lane";
 
 /**
- * How far a connection keeps from a junction's curbs, in meters: `c` in
- * `docs/lanes.md`, Shape. Half a lane → the lane's whole width stays on the
- * road.
+ * How far a connection keeps from a junction's curbs: `c` in `docs/lanes.md`,
+ * Shape. Half a lane → the lane's whole width stays on the road.
  */
-export const CONNECTION_CLEARANCE_METERS = LANE_WIDTH_METERS / 2;
+export const CONNECTION_CLEARANCE_METERS: Meters = LANE_WIDTH_METERS / 2;
 
 /**
- * How far short of the widest turn that fits `largestFittingRadius` may stop,
- * in meters.
+ * How far short of the widest turn that fits `largestFittingRadius` may stop.
  */
-export const RADIUS_TOLERANCE_METERS = 0.1;
+export const RADIUS_TOLERANCE_METERS: Meters = 0.1;
 
 /**
  * Where cars drive across a junction: straights and arcs end to end, from an

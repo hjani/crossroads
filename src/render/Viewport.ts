@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Vec2 } from "../core/geometry/point";
+import type { Meters, Pixels } from "../core/units";
 
 /**
  * A point on the canvas, in the client pixel coordinates that pointer
@@ -7,8 +8,8 @@ import type { Vec2 } from "../core/geometry/point";
  * downwards.
  */
 export interface ScreenPoint {
-  readonly x: number;
-  readonly y: number;
+  readonly x: Pixels;
+  readonly y: Pixels;
 }
 
 /**
@@ -16,13 +17,13 @@ export interface ScreenPoint {
  * straight down, so this is its vertical extent. The X span follows from
  * the canvas aspect ratio.
  */
-const VIEW_SPAN_Z = 400;
+const VIEW_SPAN_Z: Meters = 400;
 
 /** How far above the ground plane the camera sits. */
-const CAMERA_HEIGHT = 50;
+const CAMERA_HEIGHT: Meters = 50;
 
-const NEAR_PLANE = 0.1;
-const FAR_PLANE = 1000;
+const NEAR_PLANE: Meters = 0.1;
+const FAR_PLANE: Meters = 1000;
 
 const GROUND_PLANE = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
@@ -90,7 +91,7 @@ export class Viewport {
   }
 
   /** Match the projection to the canvas. Call whenever the canvas resizes. */
-  resize(widthPixels: number, heightPixels: number): void {
+  resize(widthPixels: Pixels, heightPixels: Pixels): void {
     const halfSpanZ = VIEW_SPAN_Z / 2;
     const halfSpanX = (halfSpanZ * widthPixels) / heightPixels;
     this.camera.left = -halfSpanX;
@@ -107,9 +108,17 @@ export class Viewport {
    * A single number for both axes: `resize` keeps the projection square
    * with the canvas, so pixels stay square in world space too.
    */
-  get metersPerPixel(): number {
+  private get metersPerPixel(): number {
     const { height } = this.domElement.getBoundingClientRect();
     return (this.camera.top - this.camera.bottom) / this.camera.zoom / height;
+  }
+
+  /**
+   * How far `pixels` on screen reach on the ground, at the current zoom.
+   * Signed: an offset keeps its direction.
+   */
+  pixelsToMeters(pixels: Pixels): Meters {
+    return pixels * this.metersPerPixel;
   }
 
   /**

@@ -1,4 +1,5 @@
 import type { RoadNetwork } from "../network/RoadNetwork";
+import type { Seconds } from "../units";
 import type { Vehicle } from "./vehicle";
 
 /**
@@ -21,7 +22,7 @@ export class Traffic {
   }
 
   /** `dt` seconds on: every car moved, then those arrived or out of date removed. */
-  step(dt: number): void {
+  step(dt: Seconds): void {
     for (const car of this.cars) {
       car.step(dt);
     }

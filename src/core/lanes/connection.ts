@@ -2,6 +2,7 @@ import { lineDirectionAt } from "../geometry/lineGeometry";
 import { turnAngle, type Vec2 } from "../geometry/point";
 import type { JunctionOutline } from "../layout/outline";
 import type { SectionId } from "../network/types";
+import type { Radians } from "../units";
 import {
   connectionLine,
   curbsOf,
@@ -11,18 +12,18 @@ import {
 import { LANE_WIDTH_METERS, type Lane } from "./lane";
 import { junctionPairs, spreadPairs, type LanePair } from "./lanePairs";
 
-/** The widest turn still straight on, in radians (`docs/lanes.md`, Turn). */
-export const STRAIGHT_ON_MAX_TURN_RADIANS = Math.PI / 6;
+/** The widest turn still straight on (`docs/lanes.md`, Turn). */
+export const STRAIGHT_ON_MAX_TURN_RADIANS: Radians = Math.PI / 6;
 
 /**
- * How close two roads' turns have to be to tie for the straightest, in
- * radians (`docs/lanes.md`, Turn).
+ * How close two roads' turns have to be to tie for the straightest
+ * (`docs/lanes.md`, Turn).
  *
  * A fork drawn as a mirror image comes out a hair apart rather than equal,
  * from rounding along the way; without this, one branch would be straight on
  * at random. Far below any angle a road is drawn at.
  */
-export const STRAIGHT_ON_TIE_RADIANS = 1e-6;
+export const STRAIGHT_ON_TIE_RADIANS: Radians = 1e-6;
 
 /** Which way a connection turns. See `docs/lanes.md`, Turn. */
 export type TurnKind = "straight" | "left" | "right" | "uTurn";
@@ -223,7 +224,7 @@ function turnKind(
   a: SectionId,
   b: SectionId,
   picks: ReadonlyMap<SectionId, SectionId | null>,
-  angle: number,
+  angle: Radians,
 ): TurnKind {
   if (picks.get(a) === b && picks.get(b) === a) {
     return "straight";

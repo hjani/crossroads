@@ -62,7 +62,7 @@ describe("roadwayOf", () => {
     const { outline } = roadwayOf(network, road, setbacksOf(network, road));
 
     expect(outline.section).toBe(road.id);
-    expect(outline.widthMeters).toBe(TEST_ROAD_PROFILE.width);
+    expect(outline.width).toBe(TEST_ROAD_PROFILE.width);
   });
 
   it("comes out negative where its setbacks overlap", () => {

@@ -1,12 +1,13 @@
 import * as THREE from "three";
 import type { RoadNetwork } from "../core/network/RoadNetwork";
+import type { Pixels } from "../core/units";
 import { STATE_COLOR } from "./colors";
 import { LAYER } from "./layers";
 import { centerline } from "./tessellate";
 import type { Vec2 } from "../core/geometry/point";
 
-/** In pixels — see `sizeAttenuation` below. */
-const NODE_SIZE = 7;
+/** On screen, not on the ground — see `sizeAttenuation` below. */
+const NODE_SIZE: Pixels = 7;
 
 /**
  * Draws a road network as a wireframe: sections as lines, nodes as points.

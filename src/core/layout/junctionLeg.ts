@@ -25,6 +25,7 @@ import { lineCrossing } from "../geometry/segment";
 import { sectionDirectionLeavingNode } from "../network/queries";
 import type { RoadNetwork } from "../network/RoadNetwork";
 import type { NodeId, Section } from "../network/types";
+import type { Meters } from "../units";
 
 /**
  * A junction's legs and their edges: the geometry of the roads meeting one
@@ -47,7 +48,7 @@ export interface Leg {
    */
   readonly distanceReference: {
     readonly point: Vec2;
-    readonly distance: number;
+    readonly distance: Meters;
   };
   /** Unit vector, leaving the reference point. */
   readonly direction: Vec2;
@@ -57,8 +58,8 @@ export interface Leg {
    * turns.
    */
   readonly angle: number;
-  /** Half the road's width: from the centerline to either edge, in meters. */
-  readonly halfWidth: number;
+  /** Half the road's width: from the centerline to either edge. */
+  readonly halfWidth: Meters;
   /**
    * The circle an arc runs on, and which way it turns leaving the node: +1
    * counterclockwise, −1 clockwise. Null for a straight.

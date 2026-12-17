@@ -11,6 +11,7 @@ import {
 import { unionOfRings, type RingPiece } from "../geometry/ringUnion";
 import type { RoadNetwork } from "../network/RoadNetwork";
 import type { NodeId, SectionId } from "../network/types";
+import type { Meters } from "../units";
 import {
   alongEdge,
   edgeCrossings,
@@ -33,8 +34,8 @@ import type { JunctionOutline, OutlineEdgeKind, OutlinePiece } from "./outline";
 interface Gap {
   /** How the outline crosses it. */
   readonly join: GapJoin;
-  /** How far back it sets each of its two legs, in meters. */
-  readonly setbacks: { readonly first: number; readonly second: number };
+  /** How far back it sets each of its two legs. */
+  readonly setbacks: { readonly first: Meters; readonly second: Meters };
   /**
    * Whether its join keeps the node inside the junction. Only a round join
    * between two widths can leave it out (`slidRound`).
@@ -131,10 +132,10 @@ export class Junction {
   }
 
   /**
-   * How far from the node a section's roadway ends, in meters, measured along
-   * its centerline. Throws for a section not meeting the node.
+   * How far from the node a section's roadway ends, measured along its
+   * centerline. Throws for a section not meeting the node.
    */
-  setbackOf(section: SectionId): number {
+  setbackOf(section: SectionId): Meters {
     const setback = this.setbacks.get(section);
     if (setback === undefined) {
       throw new Error(`Section ${section} does not meet node ${this.node}`);
@@ -175,7 +176,7 @@ export class Junction {
   /**
    * The radius of the bounding circle around the entire junction outline.
    */
-  boundingRadius(): number {
+  boundingRadius(): Meters {
     return this.radius;
   }
 

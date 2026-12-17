@@ -1,22 +1,20 @@
 import { arcCircle } from "../geometry/arc";
 import type { PrimitiveLine } from "../geometry/lineGeometry";
+import type { Meters, MetersPerSecond, MetersPerSecondSquared } from "../units";
 import { lineAt, type Path, type PathProgress } from "./path";
 
-/**
- * How a car drives, the same for every car (`docs/driving.md`, Parameters).
- * Speeds in m/s, accelerations in m/s², lengths in meters.
- */
+/** How a car drives, the same for every car (`docs/driving.md`, Parameters). */
 export interface DrivingParameters {
   /** `v0`: on a straight, nothing ahead. */
-  readonly cruiseSpeed: number;
+  readonly cruiseSpeed: MetersPerSecond;
   /** `a`: while speeding up. */
-  readonly acceleration: number;
+  readonly acceleration: MetersPerSecondSquared;
   /** `b`: while braking. */
-  readonly deceleration: number;
+  readonly deceleration: MetersPerSecondSquared;
   /** `a_lat`: kept, in a curve. */
-  readonly lateralAcceleration: number;
+  readonly lateralAcceleration: MetersPerSecondSquared;
   /** `L`: front axle to rear axle. */
-  readonly wheelbase: number;
+  readonly wheelbase: Meters;
 }
 
 /**
@@ -32,8 +30,8 @@ export const CAR: DrivingParameters = {
 };
 
 /**
- * The highest speed a line may be driven at, in m/s: `v0` on a straight,
- * less on an arc tight enough to push a car sideways harder than `a_lat`.
+ * The highest speed a line may be driven at: `v0` on a straight, less on an
+ * arc tight enough to push a car sideways harder than `a_lat`.
  *
  * `R` the arc's radius, `v` the speed:
  *
@@ -49,7 +47,7 @@ export const CAR: DrivingParameters = {
 export function speedLimit(
   { from, to, geometry }: PrimitiveLine,
   { cruiseSpeed, lateralAcceleration }: DrivingParameters,
-): number {
+): MetersPerSecond {
   const circle =
     geometry.kind === "arc" ? arcCircle(from, to, geometry.via) : null;
   return circle === null
@@ -58,10 +56,10 @@ export function speedLimit(
 }
 
 /**
- * The highest speed a car can have `meters` before a place allowing `speed`,
- * and still slow down to it by then, at `deceleration`.
+ * The highest speed a car can have `distance` before a place allowing
+ * `speed`, and still slow down to it by then, at `deceleration`.
  *
- * `x` the speed allowed there, `d` the meters, `b` the deceleration, `v` the
+ * `x` the speed allowed there, `d` the distance, `b` the deceleration, `v` the
  * speed sought:
  *
  * - constant deceleration, speed against distance (no time):
@@ -74,11 +72,11 @@ export function speedLimit(
  * - grows with `d`: the further away, the less braking is needed yet
  */
 function highestSpeedBefore(
-  speed: number,
-  meters: number,
-  deceleration: number,
-): number {
-  return Math.sqrt(speed * speed + 2 * deceleration * meters);
+  speed: MetersPerSecond,
+  distance: Meters,
+  deceleration: MetersPerSecondSquared,
+): MetersPerSecond {
+  return Math.sqrt(speed * speed + 2 * deceleration * distance);
 }
 
 /**
@@ -114,10 +112,10 @@ function highestSpeedBefore(
  */
 export class SpeedProfile {
   /** `e_i`. */
-  private readonly entrySpeeds: number[] = [];
+  private readonly entrySpeeds: MetersPerSecond[] = [];
   /** `x_i`. */
-  private readonly exitSpeeds: number[] = [];
-  private readonly deceleration: number;
+  private readonly exitSpeeds: MetersPerSecond[] = [];
+  private readonly deceleration: MetersPerSecondSquared;
 
   constructor(
     private readonly path: Path,
@@ -137,8 +135,8 @@ export class SpeedProfile {
     }
   }
 
-  /** The highest speed allowed where a progress has reached, in m/s. */
-  allowedAt(progress: PathProgress): number {
+  /** The highest speed allowed where a progress has reached. */
+  allowedAt(progress: PathProgress): MetersPerSecond {
     const ahead = lineAt(this.path, progress).length - progress.s;
     return Math.min(
       this.entrySpeeds[progress.line],

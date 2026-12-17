@@ -9,6 +9,7 @@ import type { LaneGraph } from "../lanes/LaneGraph";
 import type { RoadNetwork } from "../network/RoadNetwork";
 import type { SectionLocation } from "../network/types";
 import type { RoadNetworkRoute, RouteStep } from "../routing/route";
+import type { Meters } from "../units";
 
 /**
  * The lanes a car drives along a route: one per step, and the connection
@@ -21,10 +22,10 @@ export interface LaneRoute {
   readonly lanes: readonly Lane[];
   /** `connections[k]` runs from `lanes[k]` to `lanes[k + 1]`. */
   readonly connections: readonly Connection[];
-  /** Meters along the first lane, from its entry. */
-  readonly start: number;
-  /** Meters along the last lane, from its entry. */
-  readonly goal: number;
+  /** Along the first lane, from its entry. */
+  readonly start: Meters;
+  /** Along the last lane, from its entry. */
+  readonly goal: Meters;
 }
 
 /**
@@ -40,7 +41,7 @@ export interface LaneRoute {
  *   - `l_k ∈ V_k` → there always is one
  * - an empty `V_k` empties every `V` before it → only `V_0` is checked
  *
- * Start and goal: the place on their lane nearest the route's, in meters.
+ * Start and goal: the place on their lane nearest the route's.
  *
  * Throws where no lanes connect along the route: routing and the lane graph
  * disagree on which roads lead where.
@@ -121,7 +122,7 @@ function pick<T>(items: readonly T[], random: () => number): T {
 }
 
 /**
- * Meters along `lane`, from its entry, to the place nearest a section
+ * The distance along `lane`, from its entry, to the place nearest a section
  * location: straight across from it, a lane being its centerline moved
  * sideways. A location past either end of the lane gives that end.
  */
@@ -129,7 +130,7 @@ function placeOnLane(
   network: RoadNetwork,
   { section: id, s }: SectionLocation,
   lane: Lane,
-): number {
+): Meters {
   const section = network.getSection(id);
   const point = pointOnLine(
     network.getNode(section.from).position,

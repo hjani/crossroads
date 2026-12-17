@@ -3,6 +3,7 @@ import { distance, type Vec2 } from "../geometry/point";
 import { nearestSection, sectionFractionAt } from "../network/queries";
 import type { RoadNetwork } from "../network/RoadNetwork";
 import type { NodeId, SectionId, SectionLocation } from "../network/types";
+import type { Meters } from "../units";
 import { MinHeap } from "./minHeap";
 import { turnCost } from "./turnCost";
 
@@ -26,8 +27,8 @@ export interface RoadNetworkRoute {
    * the goal's, up to the goal. Each runs into the node the next leaves from.
    */
   readonly steps: readonly RouteStep[];
-  /** Meters driven from start to goal, along the centerlines. */
-  readonly length: number;
+  /** Driven from start to goal, along the centerlines. */
+  readonly length: Meters;
 }
 
 /**
@@ -172,12 +173,12 @@ export function findRouteBetweenLocations(
 interface Arrival {
   readonly step: RouteStep;
   /**
-   * Meters driven from the start to the node the step runs into, or to the
-   * goal when `atGoal`.
+   * Driven from the start to the node the step runs into, or to the goal when
+   * `atGoal`.
    */
-  readonly length: number;
+  readonly length: Meters;
   /** What the search ranks by: `length`, plus the turn costs on the way. */
-  readonly cost: number;
+  readonly cost: Meters;
   /** The arrival this one came from; null for a step from the start. */
   readonly previous: Arrival | null;
   /** Ends at the goal rather than at the node ahead. */

@@ -1,10 +1,11 @@
 import * as THREE from "three";
 import type { Traffic } from "../core/traffic/Traffic";
+import type { Meters } from "../core/units";
 
-/** A car's box, in meters. */
-const CAR_LENGTH = 4.5;
-const CAR_WIDTH = 1.8;
-const CAR_HEIGHT = 1.5;
+/** A car's box. */
+const CAR_LENGTH: Meters = 4.5;
+const CAR_WIDTH: Meters = 1.8;
+const CAR_HEIGHT: Meters = 1.5;
 
 /** Clear of every part state and overlay color: a car is not a part. */
 const CAR_COLOR = 0x2255dd;

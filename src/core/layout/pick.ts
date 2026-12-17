@@ -126,12 +126,12 @@ function inCircularSegment(a: Vec2, b: Vec2, v: Vec2, p: Vec2): boolean {
  * nothing.
  */
 function roadwayContains(roadway: Roadway, p: Vec2): boolean {
-  const { from, to, centerlineGeometry, widthMeters } = roadway.outline;
+  const { from, to, centerlineGeometry, width } = roadway.outline;
   const t = lineFractionAt(from, to, centerlineGeometry, p);
   if (t <= 0 || t >= 1) {
     return false;
   }
 
   const q = pointOnLine(from, to, centerlineGeometry, t);
-  return distance(p, q) <= widthMeters / 2;
+  return distance(p, q) <= width / 2;
 }

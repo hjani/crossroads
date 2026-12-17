@@ -1,6 +1,7 @@
 import type { Vec2 } from "../core/geometry/point";
 import type { Turns } from "../core/lanes/turnArrows";
 import { TURN_ARROW_LENGTH_METERS } from "../core/layout/markings";
+import type { Meters, Radians } from "../core/units";
 
 /**
  * Turn arrow shapes (`docs/road-markings.md`, Turn arrows, Shape), in the
@@ -16,33 +17,33 @@ export type ArrowShape = readonly (readonly Vec2[])[];
  * How wide the shaft is at the tail, and at its top: where the straight head
  * or a turn's curve starts. A curve is as wide as the shaft's top.
  */
-const SHAFT_TAIL_WIDTH_METERS = 0.24;
-const SHAFT_TOP_WIDTH_METERS = 0.14;
+const SHAFT_TAIL_WIDTH_METERS: Meters = 0.24;
+const SHAFT_TOP_WIDTH_METERS: Meters = 0.14;
 
 /**
  * The straight head: base to tip, and across its base. A turn head is the
  * same turned 90°: its base along the road.
  */
-const HEAD_LENGTH_METERS = 1;
-const HEAD_WIDTH_METERS = 0.5;
+const HEAD_LENGTH_METERS: Meters = 1;
+const HEAD_WIDTH_METERS: Meters = 0.5;
 
 /**
  * How far back from the tip a branch leaves the shaft: from the tip, so the
  * arrow's length changes only its shaft below.
  */
-const BRANCH_START_METERS = 2;
-/** How far off the shaft a branch heads as it leaves it, in radians. */
-const BRANCH_START_ANGLE = Math.PI / 6;
+const BRANCH_START_METERS: Meters = 2;
+/** How far off the shaft a branch heads as it leaves it. */
+const BRANCH_START_ANGLE: Radians = Math.PI / 6;
 /** The radius a branch curves on, along its middle. */
-const BRANCH_RADIUS_METERS = 0.55;
+const BRANCH_RADIUS_METERS: Meters = 0.55;
 /** A branch's head, as a share of a turn head. */
 const BRANCH_HEAD_SCALE = 0.7;
 
 /** The radius the shaft's end curves on into a turn head, with no straight. */
-const TURN_RADIUS_METERS = 0.45;
+const TURN_RADIUS_METERS: Meters = 0.45;
 
 /** How far a turn head's base reaches back over its curve: no seam shows. */
-const HEAD_OVERLAP_METERS = 0.02;
+const HEAD_OVERLAP_METERS: Meters = 0.02;
 /** Straight pieces a curve is drawn with. */
 const CURVE_SEGMENTS = 12;
 

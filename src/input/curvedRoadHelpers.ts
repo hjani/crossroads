@@ -8,6 +8,7 @@ import {
   perpendicularDirectionsAt,
 } from "../core/network/directions";
 import type { RoadNetwork } from "../core/network/RoadNetwork";
+import type { Pixels, Radians } from "../core/units";
 import type { Viewport } from "../render/Viewport";
 import type { Placement } from "./sectionPointPlacement";
 import { snapDirection } from "./toolHelpers";
@@ -21,20 +22,20 @@ import { snapDirection } from "./toolHelpers";
  * a loop ramp does. Past it, a direction pointing nearly back from the far end
  * gives a road circling almost all the way round to get there.
  */
-const MAX_SWEEP_RADIANS = 1.5 * Math.PI;
+const MAX_SWEEP_RADIANS: Radians = 1.5 * Math.PI;
 
 /**
  * How far the cursor must get from the start before the way it went picks a
  * direction. In pixels, as the pick radius it has to be wider than: a flick
  * is a movement of the hand, the same size at every zoom.
  */
-const CAPTURE_RADIUS_PIXELS = 40;
+const CAPTURE_RADIUS_PIXELS: Pixels = 40;
 
 /**
  * What a flick's heading is snapped to where the start offers no direction of
  * its own: a multiple of 15°.
  */
-const ARC_DIRECTION_STEP_RADIANS = Math.PI / 12;
+const ARC_DIRECTION_STEP_RADIANS: Radians = Math.PI / 12;
 
 /** The directions a road could leave a placement by. None on open ground. */
 export function offeredDirections(network: RoadNetwork, at: Placement): Vec2[] {
@@ -67,8 +68,7 @@ export function capturedDirection(
 ): Vec2 | null {
   const from = start.position;
   if (
-    distance(ground, from) <=
-    CAPTURE_RADIUS_PIXELS * viewport.metersPerPixel
+    distance(ground, from) <= viewport.pixelsToMeters(CAPTURE_RADIUS_PIXELS)
   ) {
     return null;
   }

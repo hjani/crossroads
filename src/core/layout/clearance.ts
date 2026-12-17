@@ -6,28 +6,26 @@ import { distance, SAME_POINT_METERS } from "../geometry/point";
 import { sectionRadii } from "../network/queries";
 import type { RoadNetwork } from "../network/RoadNetwork";
 import type { NodeId, Section, SectionId } from "../network/types";
+import type { Meters } from "../units";
 import type { Junction } from "./junction";
 import type { RoadLayout } from "./RoadLayout";
 import type { Roadway } from "./roadway";
 import type { LayoutSpeculation } from "./speculation";
 
 /**
- * How far two parts may overlap, in meters: room for rounding, so two
- * junctions that just touch are not refused at random.
+ * How far two parts may overlap: room for rounding, so two junctions that
+ * just touch are not refused at random.
  */
-const OVERLAP_TOLERANCE_METERS = SAME_POINT_METERS;
+const OVERLAP_TOLERANCE_METERS: Meters = SAME_POINT_METERS;
 
-/**
- * The widest a junction's bounding circle may be, in meters: a practical
- * limit.
- */
-const MAX_JUNCTION_RADIUS_METERS = 25;
+/** The widest a junction's bounding circle may be: a practical limit. */
+const MAX_JUNCTION_RADIUS_METERS: Meters = 25;
 
-/** The shortest a roadway may be, in meters: a practical limit. */
-const MIN_ROADWAY_LENGTH_METERS = 30;
+/** The shortest a roadway may be: a practical limit. */
+const MIN_ROADWAY_LENGTH_METERS: Meters = 30;
 
-/** The tightest a roadway may curve, in meters: a practical limit. */
-const MIN_ROADWAY_RADIUS_METERS = 10;
+/** The tightest a roadway may curve, as a radius: a practical limit. */
+const MIN_ROADWAY_RADIUS_METERS: Meters = 10;
 
 /**
  * The parts of a speculation taking part in a broken clearance rule, by
@@ -244,10 +242,10 @@ function collectRoadwaysIntoJunctions(
  *       |c − q| < R + w/2
  */
 function roadwayRunsInto(roadway: Roadway, junction: Junction): boolean {
-  const { from, to, centerlineGeometry, widthMeters } = roadway.outline;
+  const { from, to, centerlineGeometry, width } = roadway.outline;
   const c = junction.center();
   const q = nearestPointOnLine(from, to, centerlineGeometry, c);
-  const reach = junction.boundingRadius() + widthMeters / 2;
+  const reach = junction.boundingRadius() + width / 2;
   return distance(c, q) < reach - OVERLAP_TOLERANCE_METERS;
 }
 
@@ -306,7 +304,7 @@ function roadwayOverlaps(a: Roadway, b: Roadway): boolean {
     lineB.to,
     lineB.centerlineGeometry,
   );
-  const reach = lineA.widthMeters / 2 + lineB.widthMeters / 2;
+  const reach = lineA.width / 2 + lineB.width / 2;
   return apart < reach - OVERLAP_TOLERANCE_METERS;
 }
 

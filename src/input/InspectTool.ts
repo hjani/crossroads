@@ -8,6 +8,7 @@ import {
 } from "../core/network/queries";
 import type { RoadNetwork } from "../core/network/RoadNetwork";
 import type { NodeId, SectionId } from "../core/network/types";
+import type { Pixels } from "../core/units";
 import { STATE_COLOR } from "../render/colors";
 import { JunctionHighlight } from "../render/JunctionHighlight";
 import {
@@ -28,7 +29,7 @@ import type { Vec2 } from "../core/geometry/point";
  * selecting and welding are different gestures, free to want different
  * targets.
  */
-const PICK_RADIUS_PIXELS = 12;
+const PICK_RADIUS_PIXELS: Pixels = 12;
 
 /**
  * What a click selects. The kind is what the tool reasons about: the two
@@ -166,7 +167,7 @@ export class InspectTool implements Tool {
    * from the junction.
    */
   private selectionAt(ground: Vec2): Selection | null {
-    const radius = PICK_RADIUS_PIXELS * this.viewport.metersPerPixel;
+    const radius = this.viewport.pixelsToMeters(PICK_RADIUS_PIXELS);
 
     const node = nearestNode(this.network, ground, radius);
     if (node !== null) {

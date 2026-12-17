@@ -10,6 +10,7 @@ import {
 import { positionOf } from "../network/queries";
 import type { Endpoint, RoadNetwork } from "../network/RoadNetwork";
 import type { NodeId, RoadProfile, SectionId } from "../network/types";
+import type { Meters } from "../units";
 import { verifyClearance, type ClearanceViolations } from "./clearance";
 import type { RoadLayout } from "./RoadLayout";
 import { speculateLayout, type LayoutSpeculation } from "./speculation";
@@ -122,7 +123,7 @@ function allowsRoadway(
   from: Vec2,
   to: Vec2,
   geometry: LineGeometry,
-  width: number,
+  width: Meters,
 ): boolean {
   return primitivesOf(from, to, geometry).every((piece) => {
     if (piece.geometry.kind !== "arc") return true;

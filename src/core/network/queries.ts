@@ -9,6 +9,7 @@ import {
   primitivesOf,
   type LineGeometry,
 } from "../geometry/lineGeometry";
+import type { Meters } from "../units";
 import type { Node, NodeId, Section, SectionId } from "./types";
 
 /**
@@ -31,7 +32,7 @@ import type { Node, NodeId, Section, SectionId } from "./types";
 export function nearestNode(
   network: RoadNetwork,
   to: Vec2,
-  maxDistance: number,
+  maxDistance: Meters,
 ): Node | null {
   let nearest: Node | null = null;
   // Squared throughout, so the scan needs no square roots.
@@ -65,7 +66,7 @@ export function nearestNode(
 export function nearestSection(
   network: RoadNetwork,
   to: Vec2,
-  maxDistance: number,
+  maxDistance: Meters,
 ): Section | null {
   let nearest: Section | null = null;
   let nearestDistance = maxDistance;
@@ -82,14 +83,14 @@ export function nearestSection(
 }
 
 /**
- * How far a position is from a section, in meters, whichever shape it runs
- * in: the distance to the nearest point on it.
+ * How far a position is from a section, whichever shape it runs in: the
+ * distance to the nearest point on it.
  */
 function distanceToSection(
   network: RoadNetwork,
   section: Section,
   to: Vec2,
-): number {
+): Meters {
   return distance(to, nearestPointOnSection(network, section, to));
 }
 
@@ -179,7 +180,7 @@ export function sectionDirectionLeavingNode(
 export function nodeWithin(
   network: RoadNetwork,
   of: Vec2,
-  maxDistance: number,
+  maxDistance: Meters,
 ): Node | null {
   const limit = maxDistance * maxDistance;
 
@@ -195,11 +196,11 @@ export function nodeWithin(
 }
 
 /**
- * The radii a section's centerline bends at, in meters, one per arc in the
- * order they run from its `from` node: none for a straight, one for an arc,
- * two for a biarc — fewer where a piece of it is straight.
+ * The radii a section's centerline bends at, one per arc in the order they
+ * run from its `from` node: none for a straight, one for an arc, two for a
+ * biarc — fewer where a piece of it is straight.
  */
-export function sectionRadii(network: RoadNetwork, section: Section): number[] {
+export function sectionRadii(network: RoadNetwork, section: Section): Meters[] {
   const pieces = primitivesOf(
     network.getNode(section.from).position,
     network.getNode(section.to).position,

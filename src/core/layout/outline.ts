@@ -1,6 +1,7 @@
 import type { LineGeometry } from "../geometry/lineGeometry";
 import type { Vec2 } from "../geometry/point";
 import type { NodeId, SectionId } from "../network/types";
+import type { Meters } from "../units";
 
 /**
  * The ground a part that different items of the layout cover.
@@ -37,7 +38,7 @@ export interface JunctionOutline {
 }
 
 /**
- * The ground a roadway covers: a band `widthMeters` wide along its
+ * The ground a roadway covers: a band `width` wide along its
  * centerline, ending square to the road at each end.
  *
  * The centerline and the width fix the edges between them, so the edges are
@@ -50,7 +51,7 @@ export interface RoadwayOutline {
   readonly from: Vec2;
   readonly to: Vec2;
   readonly centerlineGeometry: LineGeometry;
-  readonly widthMeters: number;
+  readonly width: Meters;
 }
 
 /** The ground any one part of the layout covers. */

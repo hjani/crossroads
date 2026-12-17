@@ -1,4 +1,5 @@
 import { unitDirection, type Vec2 } from "../geometry/point";
+import type { Meters, MetersPerSecond, Seconds } from "../units";
 import { CAR, SpeedProfile, type DrivingParameters } from "./driving";
 import {
   advanceAlong,
@@ -16,7 +17,7 @@ import {
  */
 export class Vehicle {
   private progress: PathProgress = { line: 0, s: 0 };
-  private currentSpeed = 0;
+  private currentSpeed: MetersPerSecond = 0;
   private rear: Vec2;
   private readonly profile: SpeedProfile;
 
@@ -45,8 +46,8 @@ export class Vehicle {
     return this.path.version;
   }
 
-  /** How fast it is going, in m/s. */
-  get speed(): number {
+  /** How fast it is going. */
+  get speed(): MetersPerSecond {
     return this.currentSpeed;
   }
 
@@ -58,11 +59,11 @@ export class Vehicle {
   }
 
   /**
-   * `dt` seconds on, `dt` in seconds: the speed first, sped up by `a·dt` but
-   * no faster than allowed where the car is, then `speed·dt` meters on, then
-   * the rear axle dragged after the front. Nothing once arrived.
+   * `dt` seconds on: the speed first, sped up by `a·dt` but no faster than
+   * allowed where the car is, then `speed·dt` meters on, then the rear axle
+   * dragged after the front. Nothing once arrived.
    */
-  step(dt: number): void {
+  step(dt: Seconds): void {
     if (this.arrived) {
       return;
     }
@@ -121,7 +122,7 @@ export class Vehicle {
  * - on a straight the rear stays on the line; on a circle of radius `R` it
  *   settles on radius `√(R² − L²)`, the body tangent to its circle
  */
-export function dragRearAxle(rear: Vec2, front: Vec2, wheelbase: number): Vec2 {
+export function dragRearAxle(rear: Vec2, front: Vec2, wheelbase: Meters): Vec2 {
   const body = unitDirection(rear, front);
   return {
     x: front.x - wheelbase * body.x,

@@ -3,14 +3,15 @@ import { lineDirectionAt, type Line } from "../core/geometry/lineGeometry";
 import type { Vec2 } from "../core/geometry/point";
 import type { Connection } from "../core/lanes/connection";
 import type { Lane } from "../core/lanes/lane";
+import type { Meters } from "../core/units";
 import { LANE_OVERLAY_COLOR } from "./colors";
 import { LAYER } from "./layers";
 import { polylineBetween } from "./tessellate";
 
-/** How wide an arrowhead is across its lane, in meters: `b` below. */
-const ARROW_BASE_METERS = 2;
-/** How long an arrowhead is from base to tip, in meters: `ℓ` below. */
-const ARROW_LENGTH_METERS = 2.5;
+/** How wide an arrowhead is across its lane: `b` below. */
+const ARROW_BASE_METERS: Meters = 2;
+/** How long an arrowhead is from base to tip: `ℓ` below. */
+const ARROW_LENGTH_METERS: Meters = 2.5;
 
 /**
  * Draws lanes over the road surface as a debug view: each lane's centerline

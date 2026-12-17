@@ -18,6 +18,7 @@ import {
   type PrimitiveLine,
 } from "../core/geometry/lineGeometry";
 import type { Section } from "../core/network/types";
+import type { Meters } from "../core/units";
 import type {
   JunctionOutline,
   Outline,
@@ -36,14 +37,14 @@ import type {
  */
 
 /**
- * How far a drawn arc may stray from the curve it stands for, in meters.
+ * How far a drawn arc may stray from the curve it stands for.
  *
  * A distance on the ground rather than on screen, so the geometry depends on
  * the network alone and is rebuilt only when the network changes. Zoom far
  * enough in and the chords do eventually show, which is where a tolerance
- * that follows `Viewport.metersPerPixel` would take over.
+ * that follows `Viewport.pixelsToMeters` would take over.
  */
-const ARC_SAG_METERS = 0.05;
+const ARC_SAG_METERS: Meters = 0.05;
 
 /**
  * The positions a section's centerline is drawn along: its two ends for a
@@ -122,11 +123,11 @@ export interface JunctionVertex {
 }
 
 /**
- * How far in from a junction's outline its strip reaches, in meters. Past
- * the edge line's inner side, `EDGE_INSET + LINE_WIDTH` in
- * roadSurface.frag.glsl, with room for a pixel of the line's smoothing.
+ * How far in from a junction's outline its strip reaches. Past the edge
+ * line's inner side, `EDGE_INSET + LINE_WIDTH` in roadSurface.frag.glsl,
+ * with room for a pixel of the line's smoothing.
  */
-const STRIP_DEPTH_METERS = 0.5;
+const STRIP_DEPTH_METERS: Meters = 0.5;
 
 /**
  * A junction as a strip along its outline plus a fill
@@ -462,7 +463,7 @@ export function tessellateRoadway(outline: RoadwayOutline): RibbonVertex[] {
     outline.from,
     outline.to,
     outline.centerlineGeometry,
-    outline.widthMeters,
+    outline.width,
   );
 }
 

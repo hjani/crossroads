@@ -8,12 +8,13 @@ import {
   type PrimitiveLine,
 } from "../geometry/lineGeometry";
 import { SAME_POINT_METERS, type Vec2 } from "../geometry/point";
+import type { Meters } from "../units";
 import type { LaneRoute } from "./laneRoute";
 
 /** A line of a path, `from → to` the way the car drives it. */
 export interface PathLine extends PrimitiveLine {
-  /** In meters, along the line. */
-  readonly length: number;
+  /** Along the line. */
+  readonly length: Meters;
 }
 
 /**
@@ -28,12 +29,12 @@ export interface Path {
 }
 
 /**
- * How far along a path: the line reached, and `s`, meters along it from its
+ * How far along a path: the line reached, and `s`, how far along it from its
  * `from`. Only grows as a car drives.
  */
 export interface PathProgress {
   readonly line: number;
-  readonly s: number;
+  readonly s: Meters;
 }
 
 /**
@@ -85,9 +86,9 @@ export function pathOf(route: LaneRoute): Path {
 function pushCut(
   lines: PathLine[],
   line: Line,
-  length: number,
-  cutStart = 0,
-  cutEnd = 0,
+  length: Meters,
+  cutStart: Meters = 0,
+  cutEnd: Meters = 0,
 ): void {
   if (length - cutStart - cutEnd < SAME_POINT_METERS) {
     return;
@@ -129,17 +130,17 @@ export function directionOnPath(path: Path, progress: PathProgress): Vec2 {
 }
 
 /**
- * A progress `meters` further along a path. Past its line's end, the rest is
- * carried into the next line, as many as it takes → a line shorter than
- * `meters` is passed whole. Stops at the end of the last line.
+ * A progress `distance` further along a path. Past its line's end, the rest
+ * is carried into the next line, as many as it takes → a line shorter than
+ * `distance` is passed whole. Stops at the end of the last line.
  */
 export function advanceAlong(
   path: Path,
   progress: PathProgress,
-  meters: number,
+  distance: Meters,
 ): PathProgress {
   let line = progress.line;
-  let s = progress.s + meters;
+  let s = progress.s + distance;
   let current = lineAt(path, progress);
   while (s > current.length && line < path.lines.length - 1) {
     s -= current.length;

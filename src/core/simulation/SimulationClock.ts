@@ -1,11 +1,13 @@
+import type { Seconds } from "../units";
+
 /** Anything the clock steps. See `docs/simulation.md`, Components. */
 export interface SimulationComponent {
   /** Moves on by `dt` seconds of simulated time. */
-  step(dt: number): void;
+  step(dt: Seconds): void;
 }
 
-/** Simulated time per step, in seconds: `Δt`. */
-export const STEP_SECONDS = 1 / 60;
+/** Simulated time per step: `Δt`. */
+export const STEP_SECONDS: Seconds = 1 / 60;
 
 /** The most steps one call runs; time beyond them is dropped. */
 export const MAX_STEPS_PER_FRAME = 5;
@@ -17,7 +19,7 @@ export const MAX_STEPS_PER_FRAME = 5;
 export class SimulationClock {
   private readonly components: SimulationComponent[] = [];
   /** Real time fed in and not stepped yet: under one step, between calls. */
-  private carried = 0;
+  private carried: Seconds = 0;
 
   /** Steps `component` from now on, after those registered before it. */
   register(component: SimulationComponent): void {
@@ -29,7 +31,7 @@ export class SimulationClock {
    * and what was carried, every component in each, the rest carried to the
    * next call. At most `MAX_STEPS_PER_FRAME` steps: time beyond is dropped.
    */
-  advance(realSeconds: number): void {
+  advance(realSeconds: Seconds): void {
     this.carried += realSeconds;
     for (let steps = 0; this.carried >= STEP_SECONDS; steps++) {
       if (steps === MAX_STEPS_PER_FRAME) {

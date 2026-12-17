@@ -42,7 +42,7 @@ function roadway(
       from,
       to,
       centerlineGeometry,
-      widthMeters: profile.width,
+      width: profile.width,
     },
     profile,
     crossings: { from: false, to: false },

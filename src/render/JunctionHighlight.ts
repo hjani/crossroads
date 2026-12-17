@@ -1,13 +1,14 @@
 import * as THREE from "three";
 import type { Vec2 } from "../core/geometry/point";
 import { Junction } from "../core/layout/junction";
+import type { Meters } from "../core/units";
 import { JUNCTION_HIGHLIGHT_OPACITY } from "./colors";
 import { LAYER } from "./layers";
 
-/** The gap between the junction and the mark, in meters. */
-const MARK_GAP_METERS = 1;
-/** How wide the mark is, in meters. */
-const MARK_WIDTH_METERS = 3;
+/** The gap between the junction and the mark. */
+const MARK_GAP_METERS: Meters = 1;
+/** How wide the mark is. */
+const MARK_WIDTH_METERS: Meters = 3;
 /** Enough for the mark to read as round at any size a junction comes in. */
 const SEGMENTS = 64;
 

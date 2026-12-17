@@ -1,14 +1,15 @@
 import { trimLine } from "../geometry/lineGeometry";
 import type { RoadNetwork } from "../network/RoadNetwork";
 import type { NodeId, RoadProfile, Section } from "../network/types";
+import type { Meters } from "../units";
 import { TURN_ARROW_GAP_METERS, TURN_ARROW_LENGTH_METERS } from "./markings";
 import type { RoadwayOutline } from "./outline";
 
 /**
- * How far a crossing reaches along the road from the roadway's end, in
- * meters. See `docs/road-markings.md`.
+ * How far a crossing reaches along the road from the roadway's end. See
+ * `docs/road-markings.md`.
  */
-export const CROSSING_DEPTH_METERS = 3;
+export const CROSSING_DEPTH_METERS: Meters = 3;
 
 /**
  * How many sections must meet at a node for their roadways' ends there to be
@@ -16,15 +17,15 @@ export const CROSSING_DEPTH_METERS = 3;
  */
 const JUNCTION_MIN_SECTIONS = 3;
 
-/** The shortest roadway with crossings, in meters: room for one at each end. */
-const CROSSINGS_MIN_LENGTH_METERS = 2 * CROSSING_DEPTH_METERS;
+/** The shortest roadway with crossings: room for one at each end. */
+const CROSSINGS_MIN_LENGTH_METERS: Meters = 2 * CROSSING_DEPTH_METERS;
 
 /**
- * The shortest roadway with turn arrows, in meters: room for both crossings
- * and the arrows at both ends. The two ends' arrows lie side by side, in
- * opposite lanes → one arrow's length, with a gap at each end of it.
+ * The shortest roadway with turn arrows: room for both crossings and the
+ * arrows at both ends. The two ends' arrows lie side by side, in opposite
+ * lanes → one arrow's length, with a gap at each end of it.
  */
-const TURN_ARROWS_MIN_LENGTH_METERS =
+const TURN_ARROWS_MIN_LENGTH_METERS: Meters =
   2 * CROSSING_DEPTH_METERS +
   2 * TURN_ARROW_GAP_METERS +
   TURN_ARROW_LENGTH_METERS;
@@ -34,8 +35,8 @@ const TURN_ARROWS_MIN_LENGTH_METERS =
  * same kind. See `docs/road-layout.md`.
  */
 export interface Roadway {
-  /** Along the centerline, end to end, in meters. */
-  readonly length: number;
+  /** Along the centerline, end to end. */
+  readonly length: Meters;
   /** The ground it covers: its centerline, and the width of the road. */
   readonly outline: RoadwayOutline;
   /** Its section's. */
@@ -49,7 +50,7 @@ export interface Roadway {
 /**
  * The roadway along a section, given how far
  * back the junctions at its two ends set it — `s₁` at `from` and `s₂` at
- * `to`, in meters along the centerline (`Junction.setbackOf`).
+ * `to`, along the centerline (`Junction.setbackOf`).
  *
  * - the outline is the section's centerline with the setbacks cut away
  *   (`trimLine`): a shorter line of the same kind
@@ -64,7 +65,7 @@ export interface Roadway {
 export function roadwayOf(
   network: RoadNetwork,
   section: Section,
-  setbacks: { readonly from: number; readonly to: number },
+  setbacks: { readonly from: Meters; readonly to: Meters },
 ): Roadway {
   const { from: s1, to: s2 } = setbacks;
   const length = section.length - s1 - s2;
@@ -83,7 +84,7 @@ export function roadwayOf(
       from: centerline.from,
       to: centerline.to,
       centerlineGeometry: centerline.geometry,
-      widthMeters: section.profile.width,
+      width: section.profile.width,
     },
     profile: section.profile,
     crossings: junctionEndsWithRoom(
@@ -103,14 +104,14 @@ export function roadwayOf(
 
 /**
  * Which ends of a section's roadway are junction ends, those at a node where
- * at least 3 sections meet — if the roadway is at least `minLength` long, in
- * meters. None if it is shorter.
+ * at least 3 sections meet — if the roadway is at least `minLength` long.
+ * None if it is shorter.
  */
 function junctionEndsWithRoom(
   network: RoadNetwork,
   section: Section,
-  length: number,
-  minLength: number,
+  length: Meters,
+  minLength: Meters,
 ): { readonly from: boolean; readonly to: boolean } {
   if (length < minLength) {
     return { from: false, to: false };

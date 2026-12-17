@@ -12,6 +12,7 @@ import {
 import type { RoadLayout } from "../core/layout/RoadLayout";
 import type { RoadNetwork } from "../core/network/RoadNetwork";
 import type { NodeId, Section, SectionId } from "../core/network/types";
+import type { Pixels, Radians } from "../core/units";
 import { JunctionHighlight } from "../render/JunctionHighlight";
 import type { PartStates } from "../render/PartStates";
 import { SectionPlanView } from "../render/SectionPlanView";
@@ -38,7 +39,7 @@ import type { Modifiers, Tool } from "./Tool";
  * zoom. Long enough that a pixel of jitter doesn't turn it, short enough to be
  * the way the cursor is going now rather than where it came from.
  */
-const HEADING_TRAIL_PIXELS = 30;
+const HEADING_TRAIL_PIXELS: Pixels = 30;
 
 /**
  * How far the cursor may get from where the far end was last welded before
@@ -46,7 +47,7 @@ const HEADING_TRAIL_PIXELS = 30;
  * the same at every zoom. Wider than the pick radius, so a slip off the road
  * while tuning the place, or a small overshoot, keeps the angle.
  */
-const RELEASE_DISTANCE_PIXELS = 30;
+const RELEASE_DISTANCE_PIXELS: Pixels = 30;
 
 /** A far end welded onto the network: a node, or a place on a road. */
 type Weld = Extract<Placement, { kind: "node" | "section" }>;
@@ -59,8 +60,8 @@ interface RelativeArrival {
   readonly section: SectionId;
   /** Whether forward is against the section's own from → to. */
   readonly reversed: boolean;
-  /** From forward to the arrival direction, in radians, as `angleOf` measures. */
-  readonly angle: number;
+  /** From forward to the arrival direction, as `angleOf` measures. */
+  readonly angle: Radians;
 }
 
 /**
@@ -266,7 +267,7 @@ export class ConnectorTool implements Tool {
    */
   private recordTrail(ground: Vec2): void {
     this.trail.push(ground);
-    const reach = HEADING_TRAIL_PIXELS * this.viewport.metersPerPixel;
+    const reach = this.viewport.pixelsToMeters(HEADING_TRAIL_PIXELS);
     let along = 0;
     for (let index = this.trail.length - 1; index > 0; index--) {
       along += distance(this.trail[index], this.trail[index - 1]);
@@ -312,7 +313,7 @@ export class ConnectorTool implements Tool {
 
     const end = this.endAt(this.start, this.aim.ground, this.aim.placed);
     if (end === null || !isWeld(end)) {
-      const release = RELEASE_DISTANCE_PIXELS * this.viewport.metersPerPixel;
+      const release = this.viewport.pixelsToMeters(RELEASE_DISTANCE_PIXELS);
       if (
         this.arrival !== null &&
         distance(this.aim.ground, this.arrival.weld.position) > release

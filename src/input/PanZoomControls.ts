@@ -1,3 +1,4 @@
+import type { Meters, Pixels, PixelsPerSecond, Seconds } from "../core/units";
 import type { ScreenPoint, Viewport } from "../render/Viewport";
 import type { CameraControls } from "./CameraControls";
 
@@ -12,9 +13,9 @@ const WHEEL_ZOOM_SENSITIVITY = 0.01;
 const PINCH_ZOOM_SENSITIVITY = 0.01;
 
 /** Wheel events smaller than this are assumed to come from a touchpad. */
-const MOUSE_WHEEL_MIN_DELTA = 40;
+const MOUSE_WHEEL_MIN_DELTA: Pixels = 40;
 
-const KEYBOARD_PAN_PIXELS_PER_SECOND = 600;
+const KEYBOARD_PAN_PIXELS_PER_SECOND: PixelsPerSecond = 600;
 
 /** Exponential zoom rate while a zoom key is held. */
 const KEYBOARD_ZOOM_RATE = 1.5;
@@ -48,8 +49,8 @@ const ZOOM_KEYS: Record<string, number> = {
 export class PanZoomControls implements CameraControls {
   private readonly heldKeys = new Set<string>();
   private dragPointerId: number | null = null;
-  private lastPointerX = 0;
-  private lastPointerY = 0;
+  private lastPointerX: Pixels = 0;
+  private lastPointerY: Pixels = 0;
 
   /**
    * Pointer input is taken from `domElement`, keyboard input and focus
@@ -71,12 +72,12 @@ export class PanZoomControls implements CameraControls {
     this.window.addEventListener("blur", this.onBlur);
   }
 
-  update(deltaSeconds: number): void {
-    this.updateKeyboardPan(deltaSeconds);
-    this.updateKeyboardZoom(deltaSeconds);
+  update(dt: Seconds): void {
+    this.updateKeyboardPan(dt);
+    this.updateKeyboardZoom(dt);
   }
 
-  private updateKeyboardPan(deltaSeconds: number): void {
+  private updateKeyboardPan(dt: Seconds): void {
     let x = 0;
     let y = 0;
     for (const key of this.heldKeys) {
@@ -88,12 +89,12 @@ export class PanZoomControls implements CameraControls {
     }
     if (x === 0 && y === 0) return;
 
-    const distance = KEYBOARD_PAN_PIXELS_PER_SECOND * deltaSeconds;
+    const distance = KEYBOARD_PAN_PIXELS_PER_SECOND * dt;
     const length = Math.hypot(x, y);
     this.panCameraByPixels((x / length) * distance, (y / length) * distance);
   }
 
-  private updateKeyboardZoom(deltaSeconds: number): void {
+  private updateKeyboardZoom(dt: Seconds): void {
     let direction = 0;
     for (const key of this.heldKeys) {
       const zoom = ZOOM_KEYS[key];
@@ -103,7 +104,7 @@ export class PanZoomControls implements CameraControls {
 
     // No cursor to anchor to, so the screen center holds still.
     this.zoomBy(
-      Math.exp(direction * KEYBOARD_ZOOM_RATE * deltaSeconds),
+      Math.exp(direction * KEYBOARD_ZOOM_RATE * dt),
       this.screenCenter,
     );
   }
@@ -178,10 +179,12 @@ export class PanZoomControls implements CameraControls {
     this.heldKeys.clear();
   };
 
-  /** Move the camera by a screen-space offset in pixels. */
-  private panCameraByPixels(dx: number, dy: number): void {
-    const metersPerPixel = this.viewport.metersPerPixel;
-    this.moveCameraBy(dx * metersPerPixel, dy * metersPerPixel);
+  /** Move the camera by a screen-space offset. */
+  private panCameraByPixels(dx: Pixels, dy: Pixels): void {
+    this.moveCameraBy(
+      this.viewport.pixelsToMeters(dx),
+      this.viewport.pixelsToMeters(dy),
+    );
     this.viewport.notifyViewChanged();
   }
 
@@ -191,7 +194,7 @@ export class PanZoomControls implements CameraControls {
    * The move alone, without announcing it: a zoom moves the camera as part
    * of anchoring, and the two are one change to the view, not two.
    */
-  private moveCameraBy(dx: number, dz: number): void {
+  private moveCameraBy(dx: Meters, dz: Meters): void {
     const { camera } = this.viewport;
     camera.position.x += dx;
     camera.position.z += dz;

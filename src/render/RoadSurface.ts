@@ -8,6 +8,7 @@ import {
 } from "../core/layout/markings";
 import { CROSSING_DEPTH_METERS, type Roadway } from "../core/layout/roadway";
 import type { NodeId, SectionId } from "../core/network/types";
+import type { Meters } from "../core/units";
 import { LAYER } from "./layers";
 import { PART_STATE, type PartState, type PartStates } from "./PartStates";
 import { RoadSurfaceMaterials } from "./RoadSurfaceMaterials";
@@ -16,13 +17,13 @@ import { tessellateJunction, tessellateRoadway } from "./tessellate";
 type SurfaceMesh = THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
 
 /**
- * How far in from the curb the edge line's inner edge is, in meters. Must
- * match `EDGE_INSET + LINE_WIDTH` in `roadSurface.frag.glsl`.
+ * How far in from the curb the edge line's inner edge is. Must match
+ * `EDGE_INSET + LINE_WIDTH` in `roadSurface.frag.glsl`.
  */
-const EDGE_LINE_INNER_METERS = 0.3;
+const EDGE_LINE_INNER_METERS: Meters = 0.3;
 
 /** Distance from an end without a crossing: far past any crossing. */
-const FAR_METERS = 1e6;
+const FAR_METERS: Meters = 1e6;
 
 /** A part's vertices: the mesh they are in, the first one's index, and how many. */
 interface VertexRange {
@@ -110,7 +111,7 @@ export class RoadSurface {
         }
         const start = vertices.count;
         const { length, crossings } = roadway;
-        const halfWidth = roadway.outline.widthMeters / 2;
+        const halfWidth = roadway.outline.width / 2;
         // The dashed stretch: what the crossings leave of the roadway.
         const dashStart = crossings.from ? CROSSING_DEPTH_METERS : 0;
         const dashEnd = crossings.to ? length - CROSSING_DEPTH_METERS : length;
@@ -237,17 +238,17 @@ function replaceGeometry(
 interface SurfaceVertex {
   readonly point: Vec2;
   readonly side: number;
-  readonly halfWidth: number;
+  readonly halfWidth: Meters;
   /** Distance along its roadway's dashed stretch, in dash periods. */
   readonly periodsAlong: number;
   /** Distance across, from one edge line's inner edge, in bar periods. */
   readonly periodsAcross: number;
   /**
-   * Distance from its roadway's start, and from its end, in meters — where
-   * that end has a crossing. `FAR_METERS` where it has none.
+   * Distance from its roadway's start, and from its end — where that end has
+   * a crossing. `FAR_METERS` where it has none.
    */
-  readonly fromStart: number;
-  readonly fromEnd: number;
+  readonly fromStart: Meters;
+  readonly fromEnd: Meters;
 }
 
 /**
