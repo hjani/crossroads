@@ -27,6 +27,7 @@ export class Vehicle {
   private rearPart: number;
   private frontPartBefore: number;
   private rearPartBefore: number;
+  private gapAhead: Meters = Infinity;
 
   /**
    * At rest at the path's start, the rear axle `L` straight behind the front.
@@ -126,23 +127,31 @@ export class Vehicle {
   /**
    * The speed for the next `dt` seconds: sped up by `a·dt`, but no faster
    * than allowed where the car is, nor than the car ahead allows from
-   * `gapAhead` (`followSpeed`). Moves nothing → changes no other car's gap.
+   * `gapAhead` (`followSpeed`); and slowed by no more than `b_max·dt`, even
+   * if that is still too fast. Moves nothing → changes no other car's gap.
    * Nothing once arrived.
    */
   updateSpeed(dt: Seconds, gapAhead: Meters = Infinity): void {
+    this.gapAhead = gapAhead;
     if (this.arrived) {
       return;
     }
-    this.currentSpeed = Math.min(
-      this.currentSpeed + this.type.acceleration * dt,
-      this.profile.allowedAt(this.progress),
-      followSpeed(gapAhead, this.type),
+    this.currentSpeed = Math.max(
+      this.currentSpeed - this.type.emergencyDeceleration * dt,
+      Math.min(
+        this.currentSpeed + this.type.acceleration * dt,
+        this.profile.allowedAt(this.progress),
+        followSpeed(gapAhead, this.type),
+      ),
     );
   }
 
   /**
    * `speed·dt` meters on, then the rear axle dragged after the front, and the
-   * parts its body covers brought up to date. Nothing once arrived.
+   * parts its body covers brought up to date. Never past the rear bumper
+   * ahead, the gap given to the last `updateSpeed`: a car that would drive
+   * through it stops at it instead, at speed 0; one already overlapping it
+   * holds still. Nothing once arrived.
    */
   move(dt: Seconds): void {
     this.frontPartBefore = this.frontPart;
@@ -150,11 +159,12 @@ export class Vehicle {
     if (this.arrived) {
       return;
     }
-    this.progress = advanceAlong(
-      this.path,
-      this.progress,
-      this.currentSpeed * dt,
-    );
+    let distance = this.currentSpeed * dt;
+    if (distance > this.gapAhead) {
+      distance = Math.max(0, this.gapAhead);
+      this.currentSpeed = 0;
+    }
+    this.progress = advanceAlong(this.path, this.progress, distance);
     this.rear = dragRearAxle(this.rear, this.frontAxle, this.type.wheelbase);
     this.frontPart = partIndexAt(
       this.path,

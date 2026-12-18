@@ -406,7 +406,7 @@ Cars driving to random destinations, without handling junction conflicts.
 - [x] car following: a car keeps its distance behind the car ahead on its
       path, slowing and stopping instead of driving through it. Paths that
       cross or merge are left out
-- [ ] emergency braking: the speed falls at most at `b_max`, and a car never
+- [x] emergency braking: the speed falls at most at `b_max`, and a car never
       drives through the one ahead — snapped to its bumper instead
 - [ ] spawn only into free space: room ahead, and every car behind can still
       stop at `b`

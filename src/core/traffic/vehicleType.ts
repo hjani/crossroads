@@ -16,6 +16,11 @@ export interface VehicleType {
   readonly acceleration: MetersPerSecondSquared;
   /** `b`: while braking, planned. */
   readonly deceleration: MetersPerSecondSquared;
+  /**
+   * `b_max`: the most it can brake, for what could not be planned for: a car
+   * appearing inside its stopping distance.
+   */
+  readonly emergencyDeceleration: MetersPerSecondSquared;
   /** `a_lat`: kept, in a curve. */
   readonly lateralAcceleration: MetersPerSecondSquared;
 }
@@ -30,7 +35,7 @@ export function overhang({ length, wheelbase }: VehicleType): Meters {
 
 /**
  * A compact car's size and wheelbase, driven at a town's 50 km/h,
- * comfortable rather than sporty.
+ * comfortable rather than sporty; full braking as on dry asphalt.
  */
 export const CAR: VehicleType = {
   length: 4.5,
@@ -39,5 +44,6 @@ export const CAR: VehicleType = {
   cruiseSpeed: 14,
   acceleration: 3,
   deceleration: 4,
+  emergencyDeceleration: 8,
   lateralAcceleration: 2.5,
 };

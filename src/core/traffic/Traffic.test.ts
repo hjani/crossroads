@@ -7,7 +7,7 @@ import { RoadNetwork } from "../network/RoadNetwork";
 import { seededRandom } from "../random";
 import { findRoute } from "../routing/route";
 import { addStraight } from "../testSupport";
-import type { Seconds } from "../units";
+import type { Meters, Seconds } from "../units";
 import { MINIMUM_GAP } from "./driving";
 import { laneRouteOf } from "./laneRoute";
 import { pathAlong, pathOf, type Path } from "./path";
@@ -40,6 +40,7 @@ const TYPE: VehicleType = {
   cruiseSpeed: 100,
   acceleration: 10,
   deceleration: 10,
+  emergencyDeceleration: 20,
   lateralAcceleration: 1,
   wheelbase: 3,
 };
@@ -295,5 +296,61 @@ describe("Traffic, following", () => {
     };
 
     expect(run(true)).toEqual(run(false));
+  });
+
+  /**
+   * A car at about 20 m/s, 2 s from rest; and a way to park a car `gap`
+   * meters ahead of it, as one turning in or spawned there would appear.
+   * Its stopping distance: `s0 + v²/2b` = 22 m at `b`, 12 m at `b_max`.
+   */
+  function atSpeed() {
+    const { network, car } = longRoad();
+    const traffic = new Traffic(network);
+    const coming = car(vec(20, 0), vec(290, 0));
+    traffic.add(coming);
+    for (let i = 0; i < 2 / DT; i++) {
+      traffic.step(DT);
+    }
+    const parkAhead = (gap: Meters) => {
+      const x = coming.frontAxle.x + 5 + gap;
+      traffic.add(car(vec(x, 0), vec(290, 0), { ...TYPE, acceleration: 0 }));
+    };
+    return { traffic, coming, parkAhead };
+  }
+
+  it("brakes harder than b, at most b_max, for a car appearing close ahead", () => {
+    const { traffic, coming, parkAhead } = atSpeed();
+    parkAhead(15);
+
+    let hardest = 0;
+    let closest = Infinity;
+    for (let i = 0; i < 5 / DT; i++) {
+      const before = coming.speed;
+      traffic.step(DT);
+      hardest = Math.max(hardest, before - coming.speed);
+      closest = Math.min(closest, traffic.gapAhead(coming));
+    }
+
+    expect(hardest).toBeGreaterThan(TYPE.deceleration * DT);
+    expect(hardest).toBeLessThanOrEqual(TYPE.emergencyDeceleration * DT + 1e-9);
+    // Slowed enough in time to stop `s0` behind after all.
+    expect(closest).toBeGreaterThan(0);
+    expect(coming.speed).toBe(0);
+    expect(traffic.gapAhead(coming)).toBeCloseTo(MINIMUM_GAP, 1);
+  });
+
+  it("stops a car at the bumper ahead when even b_max is not enough", () => {
+    const { traffic, coming, parkAhead } = atSpeed();
+    parkAhead(3);
+
+    let closest = Infinity;
+    for (let i = 0; i < 5 / DT; i++) {
+      traffic.step(DT);
+      closest = Math.min(closest, traffic.gapAhead(coming));
+    }
+
+    expect(closest).toBeGreaterThanOrEqual(-1e-9);
+    expect(coming.speed).toBe(0);
+    expect(traffic.gapAhead(coming)).toBeCloseTo(0);
   });
 });

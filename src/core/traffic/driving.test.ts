@@ -37,6 +37,7 @@ const TYPE: VehicleType = {
   cruiseSpeed: 10,
   acceleration: 1,
   deceleration: 2,
+  emergencyDeceleration: 4,
   lateralAcceleration: 1,
   wheelbase: 3,
 };

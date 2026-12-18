@@ -29,9 +29,9 @@ function pathOfLines(...lines: PrimitiveLine[]): Path {
 }
 
 /**
- * Round answers: `a` = 1 m/s² → a step of 1 s adds 1 m/s; an arc of radius
- * `R` is limited to `√R`; `L` = 3 → on a circle of radius 5 the rear axle
- * settles on `√(5² − 3²)` = 4.
+ * Round answers: `a` = 1 m/s² → a step of 1 s adds 1 m/s, and `b_max` = 4
+ * takes off at most 4; an arc of radius `R` is limited to `√R`; `L` = 3 → on
+ * a circle of radius 5 the rear axle settles on `√(5² − 3²)` = 4.
  */
 const TYPE: VehicleType = {
   length: 5,
@@ -39,6 +39,7 @@ const TYPE: VehicleType = {
   cruiseSpeed: 10,
   acceleration: 1,
   deceleration: 2,
+  emergencyDeceleration: 4,
   lateralAcceleration: 1,
   wheelbase: 3,
 };
@@ -96,6 +97,44 @@ describe("Vehicle", () => {
     car.step(1, MINIMUM_GAP);
     expect(car.speed).toBe(0);
     expect(car.frontAxle.x).toBe(x);
+  });
+
+  // Each of the next three: 5 m/s at x = 15 after five steps of 1 s.
+  function atFive(): Vehicle {
+    const car = new Vehicle(long, TYPE);
+    for (let i = 0; i < 5; i++) {
+      car.step(1);
+    }
+    return car;
+  }
+
+  it("brakes no harder than b_max, however close the car ahead", () => {
+    const car = atFive();
+
+    // At `s0` it should stop; it only can slow to 5 − 4.
+    car.step(1, MINIMUM_GAP);
+
+    expect(car.speed).toBe(1);
+    expectAt(car.frontAxle, 16, 0);
+  });
+
+  it("stops at the rear bumper ahead, rather than drive through it", () => {
+    const car = atFive();
+
+    // 1 m to drive at 1 m/s, but 0.5 m of room.
+    car.step(1, 0.5);
+
+    expect(car.speed).toBe(0);
+    expectAt(car.frontAxle, 15.5, 0);
+  });
+
+  it("holds still while overlapping the car ahead", () => {
+    const car = atFive();
+
+    car.step(1, -1);
+
+    expect(car.speed).toBe(0);
+    expectAt(car.frontAxle, 15, 0);
   });
 
   it("brakes ahead of an arc, and reaches it at the arc's limit", () => {
