@@ -89,6 +89,20 @@ export class LaneGraph {
     );
   }
 
+  /**
+   * The connections into a lane's entry: those at the node it runs out of
+   * that end in it. Throws for a section the network does not know.
+   */
+  connectionsEntering(lane: LaneId): Connection[] {
+    const section = this.network.getSection(lane.section);
+    // `+i` runs `from → to`, `−i` the other way.
+    const node = lane.index > 0 ? section.from : section.to;
+    return this.connectionsAt(node).filter(
+      ({ outgoing: { id } }) =>
+        id.section === lane.section && id.index === lane.index,
+    );
+  }
+
   /** The lanes along every section, in no particular order. */
   allLanes(): Lane[] {
     return Array.from(this.network.allSections()).flatMap((section) =>

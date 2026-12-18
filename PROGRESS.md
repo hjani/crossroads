@@ -408,7 +408,7 @@ Cars driving to random destinations, without handling junction conflicts.
       cross or merge are left out
 - [x] emergency braking: the speed falls at most at `b_max`, and a car never
       drives through the one ahead — snapped to its bumper instead
-- [ ] spawn only into free space: room ahead, and every car behind can still
+- [x] spawn only into free space: room ahead, and every car behind can still
       stop at `b`
 - [ ] a new car with no room waits at its start, tried again every step;
       waiting cars count toward `N`

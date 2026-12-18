@@ -11,6 +11,26 @@ import type { VehicleType } from "./vehicleType";
 export const MINIMUM_GAP: Meters = 2;
 
 /**
+ * The shortest gap behind a stopped car from which a car going `speed` can
+ * still stop `s0` short of it, braking at `b` (`docs/driving.md`,
+ * Following).
+ *
+ * - braking from `v` to 0 at `b` takes `v²/2b`, and `s0` is left over:
+ *
+ *       gap = s0 + v²/2b
+ *
+ * What follows:
+ * - `followSpeed` turned around: `followSpeed(stoppingGap(v)) = v`
+ * - at rest → `s0`
+ */
+export function stoppingGap(
+  speed: MetersPerSecond,
+  { deceleration }: VehicleType,
+): Meters {
+  return MINIMUM_GAP + (speed * speed) / (2 * deceleration);
+}
+
+/**
  * How far ahead of a car's front bumper the car ahead can still slow it
  * down; one further away is not looked for (`docs/driving.md`, Following).
  *
@@ -20,17 +40,14 @@ export const MINIMUM_GAP: Meters = 2;
  * - the car ahead allows `√(2b·(g − s0))`, taken as if it could stop dead
  * - that is at least `v0` once `2b·(g − s0) ≥ v0²`:
  *
- *       reach = s0 + v0²/2b
+ *       reach = s0 + v0²/2b = stoppingGap(v0)
  *
  * What follows:
  * - past it, the car ahead allows more than the speed profile ever does
  *   (`v0` at most) → it can't slow the car down
  */
-export function followingReach({
-  cruiseSpeed,
-  deceleration,
-}: VehicleType): Meters {
-  return MINIMUM_GAP + (cruiseSpeed * cruiseSpeed) / (2 * deceleration);
+export function followingReach(type: VehicleType): Meters {
+  return stoppingGap(type.cruiseSpeed, type);
 }
 
 /**

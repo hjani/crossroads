@@ -4,6 +4,7 @@ import { LaneGraph } from "../lanes/LaneGraph";
 import { RoadLayout } from "../layout/RoadLayout";
 import { RoadNetwork } from "../network/RoadNetwork";
 import { addStraight } from "../testSupport";
+import { MINIMUM_GAP } from "./driving";
 import { Spawning } from "./Spawning";
 import { Traffic } from "./Traffic";
 
@@ -21,15 +22,12 @@ function ring(): RoadNetwork {
   return network;
 }
 
-/** `Spawning` with a lane graph of the network's own. */
-function spawningOn(
-  network: RoadNetwork,
-  traffic: Traffic,
-  count: number,
-  seed: number,
-): Spawning {
+/** `Spawning` into a `Traffic`, both on the network's own lane graph. */
+function spawningOn(network: RoadNetwork, count: number, seed: number) {
   const laneGraph = new LaneGraph(network, new RoadLayout(network));
-  return new Spawning(network, laneGraph, traffic, count, seed);
+  const traffic = new Traffic(network, laneGraph);
+  const spawning = new Spawning(network, laneGraph, traffic, count, seed);
+  return { traffic, spawning };
 }
 
 /** `spawning` stepped `steps` times, nothing else. */
@@ -41,9 +39,7 @@ function stepTimes(spawning: Spawning, steps: number): void {
 
 describe("Spawning", () => {
   it("adds one car a step until there are count", () => {
-    const network = ring();
-    const traffic = new Traffic(network);
-    const spawning = spawningOn(network, traffic, 3, 1);
+    const { traffic, spawning } = spawningOn(ring(), 3, 1);
 
     stepTimes(spawning, 1);
     expect(traffic.vehicles).toHaveLength(1);
@@ -54,8 +50,8 @@ describe("Spawning", () => {
   it("makes the same cars from the same seed, others from another", () => {
     const network = ring();
     const pathsFrom = (seed: number) => {
-      const traffic = new Traffic(network);
-      stepTimes(spawningOn(network, traffic, 5, seed), 5);
+      const { traffic, spawning } = spawningOn(network, 5, seed);
+      stepTimes(spawning, 5);
       return traffic.vehicles.map((car) => car.path);
     };
 
@@ -64,12 +60,27 @@ describe("Spawning", () => {
   });
 
   it("makes no cars on an empty network", () => {
-    const network = new RoadNetwork();
-    const traffic = new Traffic(network);
+    const { traffic, spawning } = spawningOn(new RoadNetwork(), 3, 1);
 
-    stepTimes(spawningOn(network, traffic, 3, 1), 3);
+    stepTimes(spawning, 3);
 
     expect(traffic.vehicles).toHaveLength(0);
+  });
+
+  it("puts a new car only where it has room", () => {
+    // 30 m: room for a few cars per lane, at most.
+    const network = new RoadNetwork();
+    addStraight(network, vec(0, 0), vec(30, 0));
+    const { traffic, spawning } = spawningOn(network, 50, 1);
+
+    stepTimes(spawning, 100);
+
+    // All at rest: room means `s0` from every car, ahead and behind.
+    expect(traffic.vehicles.length).toBeGreaterThan(1);
+    expect(traffic.vehicles.length).toBeLessThan(50);
+    for (const car of traffic.vehicles) {
+      expect(traffic.gapAhead(car)).toBeGreaterThanOrEqual(MINIMUM_GAP);
+    }
   });
 
   it("never sends a car between parts that don't connect", () => {
@@ -77,9 +88,9 @@ describe("Spawning", () => {
     const network = new RoadNetwork();
     addStraight(network, vec(0, 0), vec(100, 0));
     addStraight(network, vec(0, 50), vec(100, 50));
-    const traffic = new Traffic(network);
+    const { traffic, spawning } = spawningOn(network, 20, 1);
 
-    stepTimes(spawningOn(network, traffic, 20, 1), 40);
+    stepTimes(spawning, 40);
 
     expect(traffic.vehicles.length).toBeGreaterThan(0);
     for (const car of traffic.vehicles) {
@@ -92,9 +103,7 @@ describe("Spawning", () => {
   });
 
   it("replaces a car that has arrived", () => {
-    const network = ring();
-    const traffic = new Traffic(network);
-    const spawning = spawningOn(network, traffic, 1, 1);
+    const { traffic, spawning } = spawningOn(ring(), 1, 1);
     spawning.step();
     const first = traffic.vehicles[0];
 

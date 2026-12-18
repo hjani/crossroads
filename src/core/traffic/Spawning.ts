@@ -11,14 +11,15 @@ import { Vehicle } from "./vehicle";
 /**
  * Keeps `count` cars on the network, as a simulation component stepped after
  * `Traffic` (`docs/traffic.md`, Spawning): below `count`, one new car a step,
- * from a random place to another, in lanes picked at random.
+ * from a random place to another, in lanes picked at random, if it has room
+ * where it starts.
  */
 export class Spawning {
   private readonly random: () => number;
 
   /**
    * The same `seed` on the same network → the same cars. `laneGraph` must be
-   * the network's own.
+   * the network's own, the one `traffic` was given.
    */
   constructor(
     private readonly network: RoadNetwork,
@@ -32,7 +33,8 @@ export class Spawning {
 
   /**
    * A new car, if there are fewer than `count`. None this step where the two
-   * places don't connect, or are one place: the next step tries again.
+   * places don't connect, are one place, or the start has no room
+   * (`Traffic.hasRoomFor`): the next step tries again, from new places.
    */
   step(): void {
     if (this.traffic.vehicles.length >= this.count) {
@@ -50,8 +52,12 @@ export class Spawning {
     const path = pathOf(
       laneRouteOf(this.network, this.laneGraph, route, this.random),
     );
-    if (path.lines.length > 0) {
-      this.traffic.add(new Vehicle(path));
+    if (path.lines.length === 0) {
+      return;
+    }
+    const car = new Vehicle(path);
+    if (this.traffic.hasRoomFor(car)) {
+      this.traffic.add(car);
     }
   }
 

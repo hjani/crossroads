@@ -72,7 +72,7 @@ const TRAFFIC_SEED = 1;
 // Moves the cars in fixed steps; the view draws them as of the latest one.
 // Spawning after traffic, so it fills the places traffic has just emptied.
 const clock = new SimulationClock();
-const traffic = new Traffic(network);
+const traffic = new Traffic(network, laneGraph);
 clock.register(traffic);
 clock.register(
   new Spawning(network, laneGraph, traffic, CAR_COUNT, TRAFFIC_SEED),

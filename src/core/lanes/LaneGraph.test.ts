@@ -196,4 +196,29 @@ describe("LaneGraph", () => {
     expect(fromEast).toContainEqual([west.id, "straight"]);
     expect(fromEast).toContainEqual([stem.id, "left"]);
   });
+
+  it("gives the connections entering a lane, at the node it runs out of", () => {
+    // The T above.
+    const network = new RoadNetwork();
+    const west = addStraight(network, vec(-20, 0), vec(0, 0));
+    const east = addStraight(network, west.to, vec(20, 0));
+    const stem = addStraight(network, west.to, vec(0, 20));
+    const graph = new LaneGraph(network, new RoadLayout(network));
+
+    // Lane +1 of `stem` runs toward +z, out of the node at its `from` end.
+    const intoStem = graph
+      .connectionsEntering({ section: stem.id, index: 1 })
+      .map((c) => [c.incoming.id.section, c.turn]);
+    expect(intoStem).toHaveLength(2);
+    expect(intoStem).toContainEqual([west.id, "right"]);
+    expect(intoStem).toContainEqual([east.id, "left"]);
+
+    // Lane −1 of `west` runs west, out of the node at its `to` end.
+    const intoWest = graph
+      .connectionsEntering({ section: west.id, index: -1 })
+      .map((c) => c.incoming.id.section);
+    expect(intoWest).toHaveLength(2);
+    expect(intoWest).toContain(east.id);
+    expect(intoWest).toContain(stem.id);
+  });
 });

@@ -7,6 +7,7 @@ import {
   MINIMUM_GAP,
   SpeedProfile,
   speedLimit,
+  stoppingGap,
 } from "./driving";
 import { pathAlong, type Path } from "./path";
 import type { VehicleType } from "./vehicleType";
@@ -90,6 +91,18 @@ describe("followSpeed", () => {
 
   it("sets no limit with no car ahead", () => {
     expect(followSpeed(Infinity, TYPE)).toBe(Infinity);
+  });
+});
+
+describe("stoppingGap", () => {
+  it("is the gap from which braking at b stops s0 short of a stopped car", () => {
+    // s0 + 6²/4.
+    expect(stoppingGap(6, TYPE)).toBeCloseTo(MINIMUM_GAP + 9);
+    expect(followSpeed(stoppingGap(6, TYPE), TYPE)).toBeCloseTo(6);
+  });
+
+  it("is s0 at rest", () => {
+    expect(stoppingGap(0, TYPE)).toBe(MINIMUM_GAP);
   });
 });
 

@@ -50,8 +50,8 @@ const DT: Seconds = 1 / 60;
 
 /**
  * Cars on `network`, each driving from one free point to another, which must
- * have a route; and the lane graph they drive. One lane graph for all → cars
- * on one lane share its queue.
+ * have a route; the lane graph they drive, and a traffic on it. One lane
+ * graph for all → cars on one lane share its queue.
  */
 function carsOn(network: RoadNetwork) {
   const laneGraph = new LaneGraph(network, new RoadLayout(network));
@@ -63,7 +63,7 @@ function carsOn(network: RoadNetwork) {
     const laneRoute = laneRouteOf(network, laneGraph, route, seededRandom(1));
     return new Vehicle(pathOf(laneRoute), type);
   };
-  return { laneGraph, car };
+  return { laneGraph, car, traffic: new Traffic(network, laneGraph) };
 }
 
 /** 100 m toward +x, then 100 m toward +z: a right turn. */
@@ -76,23 +76,37 @@ function rightAngleBend(): RoadNetwork {
 
 /**
  * A T: 100 m toward +x into a junction, on 100 m toward +x or right 100 m
- * toward +z; and where the lane into the junction ends.
+ * toward +z; cars on it, and where the lanes into and out of the junction
+ * end: the stem's exit, the right branch's entry.
  */
 function tJunction() {
   const network = new RoadNetwork();
   const stem = addStraight(network, vec(0, 0), vec(100, 0));
   addStraight(network, stem.to, vec(200, 0));
-  addStraight(network, stem.to, vec(100, 100));
-  const { laneGraph, car } = carsOn(network);
-  // Lane +1 first, running toward +x.
+  const branch = addStraight(network, stem.to, vec(100, 100));
+  const { laneGraph, car, traffic } = carsOn(network);
+  // Lane +1 first, running `from → to`.
   const [lane] = laneGraph.lanesAlong(stem.id);
-  return { network, car, exit: lane.centerline.to.x };
+  const [branchLane] = laneGraph.lanesAlong(branch.id);
+  return {
+    car,
+    traffic,
+    exit: lane.centerline.to.x,
+    entry: branchLane.centerline.from.z,
+  };
+}
+
+/** 300 m toward +x, and cars on it. */
+function longRoad() {
+  const network = new RoadNetwork();
+  addStraight(network, vec(0, 0), vec(300, 0));
+  return { network, ...carsOn(network) };
 }
 
 describe("Traffic", () => {
   it("moves every car each step", () => {
     const network = new RoadNetwork();
-    const traffic = new Traffic(network);
+    const { traffic } = carsOn(network);
     const slow = new Vehicle(road(network), TYPE);
     const fast = new Vehicle(road(network), {
       ...TYPE,
@@ -109,7 +123,7 @@ describe("Traffic", () => {
 
   it("removes a car once it has arrived, keeping the others", () => {
     const network = new RoadNetwork();
-    const traffic = new Traffic(network);
+    const { traffic } = carsOn(network);
     const far = new Vehicle(road(network), TYPE);
     const near = new Vehicle(road(network, 10), TYPE);
     traffic.add(far);
@@ -122,7 +136,7 @@ describe("Traffic", () => {
 
   it("removes every car once the network has changed", () => {
     const network = new RoadNetwork();
-    const traffic = new Traffic(network);
+    const { traffic } = carsOn(network);
     traffic.add(new Vehicle(road(network), TYPE));
     traffic.add(new Vehicle(road(network), TYPE));
 
@@ -139,8 +153,7 @@ describe("Traffic.gapAhead", () => {
   it("is from a car's front bumper to the rear bumper of the car ahead in its lane", () => {
     const network = new RoadNetwork();
     addStraight(network, vec(0, 0), vec(200, 0));
-    const { car } = carsOn(network);
-    const traffic = new Traffic(network);
+    const { car, traffic } = carsOn(network);
     const ahead = car(vec(100, 0), vec(190, 0));
     const behind = car(vec(50, 0), vec(190, 0));
     // Added back to front: the one ahead goes in by where it is.
@@ -153,8 +166,7 @@ describe("Traffic.gapAhead", () => {
 
   it("looks past its own lane, across a junction", () => {
     const network = rightAngleBend();
-    const { car } = carsOn(network);
-    const traffic = new Traffic(network);
+    const { car, traffic } = carsOn(network);
     const ahead = car(vec(100, 50), vec(100, 90));
     const behind = car(vec(20, 0), vec(100, 90));
     traffic.add(ahead);
@@ -168,8 +180,7 @@ describe("Traffic.gapAhead", () => {
 
   it("sees no car further on than its reach", () => {
     const network = rightAngleBend();
-    const { car } = carsOn(network);
-    const traffic = new Traffic(network);
+    const { car, traffic } = carsOn(network);
     // Reach `s0 + v0²/2b` = 2 + 10²/20 = 7 m: not out of its own lane.
     const slow = { ...TYPE, cruiseSpeed: 10 };
     traffic.add(car(vec(100, 50), vec(100, 90)));
@@ -180,8 +191,7 @@ describe("Traffic.gapAhead", () => {
   });
 
   it("still sees a car turning off while its tail is in the lane", () => {
-    const { network, car, exit } = tJunction();
-    const traffic = new Traffic(network);
+    const { car, traffic, exit } = tJunction();
     const turning = car(vec(exit - 1, 0), vec(100, 90));
     traffic.add(turning);
     traffic.step(0.5);
@@ -199,8 +209,7 @@ describe("Traffic.gapAhead", () => {
   });
 
   it("no longer sees it once its tail has left the lane", () => {
-    const { network, car, exit } = tJunction();
-    const traffic = new Traffic(network);
+    const { car, traffic, exit } = tJunction();
     const turning = car(vec(exit - 1, 0), vec(100, 90));
     traffic.add(turning);
     for (let i = 0; i < 1000 && turning.rearPartIndex === 0; i++) {
@@ -217,8 +226,7 @@ describe("Traffic.gapAhead", () => {
   it("forgets a car once it has arrived", () => {
     const network = new RoadNetwork();
     addStraight(network, vec(0, 0), vec(200, 0));
-    const { car } = carsOn(network);
-    const traffic = new Traffic(network);
+    const { car, traffic } = carsOn(network);
     const ahead = car(vec(100, 0), vec(110, 0));
     const behind = car(vec(50, 0), vec(190, 0));
     traffic.add(ahead);
@@ -232,17 +240,81 @@ describe("Traffic.gapAhead", () => {
   });
 });
 
-describe("Traffic, following", () => {
-  /** 300 m toward +x, and cars on it. */
-  function longRoad() {
-    const network = new RoadNetwork();
-    addStraight(network, vec(0, 0), vec(300, 0));
-    return { network, ...carsOn(network) };
-  }
+describe("Traffic.hasRoomFor", () => {
+  it("wants s0 to the car ahead", () => {
+    const { car, traffic } = longRoad();
+    traffic.add(car(vec(100, 0), vec(290, 0)));
 
+    // Its rear bumper at 96: gaps of 1 and 3 m.
+    expect(traffic.hasRoomFor(car(vec(94, 0), vec(290, 0)))).toBe(false);
+    expect(traffic.hasRoomFor(car(vec(92, 0), vec(290, 0)))).toBe(true);
+  });
+
+  it("wants s0 to a stopped car behind", () => {
+    const { car, traffic } = longRoad();
+    traffic.add(car(vec(100, 0), vec(290, 0)));
+
+    // Its front bumper at 101: gaps of 1 and 3 m.
+    expect(traffic.hasRoomFor(car(vec(106, 0), vec(290, 0)))).toBe(false);
+    expect(traffic.hasRoomFor(car(vec(108, 0), vec(290, 0)))).toBe(true);
+  });
+
+  it("wants a moving car behind to be able to stop at b", () => {
+    const { car, traffic } = longRoad();
+    const behind = car(vec(100, 0), vec(290, 0), {
+      ...TYPE,
+      acceleration: 1000,
+    });
+    traffic.add(behind);
+    // To 20 m/s in one step, 0.4 m on: it needs `s0 + 20²/20` = 22 m.
+    traffic.step(0.02);
+    expect(behind.speed).toBeCloseTo(20);
+
+    // Its front bumper at 101.4: gaps of 20 and 24 m.
+    expect(traffic.hasRoomFor(car(vec(125.4, 0), vec(290, 0)))).toBe(false);
+    expect(traffic.hasRoomFor(car(vec(129.4, 0), vec(290, 0)))).toBe(true);
+  });
+
+  it("sees a car behind on the connection into its lane", () => {
+    const { car, traffic, exit, entry } = tJunction();
+    const turning = car(vec(exit - 10, 0), vec(100, 90));
+    traffic.add(turning);
+    // Its front bumper 1 m short of the branch.
+    const branch = turning.path.parts[2].start;
+    for (let i = 0; i < 1000 && turning.frontAlongPath < branch - 1; i++) {
+      traffic.step(DT);
+    }
+    expect(turning.frontPartIndex).toBe(1);
+
+    // Rear bumpers 0.5 and 3 m into the branch: gaps of 1.5 and 4 m, where
+    // slowed for the turn it needs a little over `s0`.
+    expect(traffic.hasRoomFor(car(vec(100, entry + 4.5), vec(100, 90)))).toBe(
+      false,
+    );
+    expect(traffic.hasRoomFor(car(vec(100, entry + 7), vec(100, 90)))).toBe(
+      true,
+    );
+  });
+
+  it("counts a car behind only if its path runs onto its lane", () => {
+    // Turns as fast as it drives straight on: only the path tells them apart.
+    const fast = { ...TYPE, acceleration: 1000, lateralAcceleration: 1000 };
+    const withCarAt = (goal: Vec2) => {
+      const { car, traffic, exit, entry } = tJunction();
+      traffic.add(car(vec(exit - 5, 0), goal, fast));
+      // To 20 m/s: it needs 22 m, and is about 10 m from the branch's entry.
+      traffic.step(0.02);
+      return traffic.hasRoomFor(car(vec(100, entry + 4.5), vec(100, 90)));
+    };
+
+    expect(withCarAt(vec(100, 90))).toBe(false);
+    expect(withCarAt(vec(190, 0))).toBe(true);
+  });
+});
+
+describe("Traffic, following", () => {
   it("stops a car s0 behind a stopped one, never closer", () => {
-    const { network, car } = longRoad();
-    const traffic = new Traffic(network);
+    const { car, traffic } = longRoad();
     // No acceleration: stays where it starts.
     traffic.add(car(vec(150, 0), vec(290, 0), { ...TYPE, acceleration: 0 }));
     const coming = car(vec(20, 0), vec(290, 0));
@@ -261,8 +333,7 @@ describe("Traffic, following", () => {
   });
 
   it("never brakes harder than b behind a slower car, and takes its speed", () => {
-    const { network, car } = longRoad();
-    const traffic = new Traffic(network);
+    const { car, traffic } = longRoad();
     traffic.add(car(vec(100, 0), vec(290, 0), { ...TYPE, cruiseSpeed: 5 }));
     const fast = car(vec(20, 0), vec(290, 0));
     traffic.add(fast);
@@ -281,9 +352,9 @@ describe("Traffic, following", () => {
   });
 
   it("moves the cars the same whatever order they are kept in", () => {
-    const { network, car } = longRoad();
+    const { network, laneGraph, car } = longRoad();
     const run = (reversed: boolean) => {
-      const traffic = new Traffic(network);
+      const traffic = new Traffic(network, laneGraph);
       const slow = car(vec(100, 0), vec(290, 0), { ...TYPE, cruiseSpeed: 5 });
       const fast = car(vec(20, 0), vec(290, 0));
       for (const each of reversed ? [fast, slow] : [slow, fast]) {
@@ -304,8 +375,7 @@ describe("Traffic, following", () => {
    * Its stopping distance: `s0 + v²/2b` = 22 m at `b`, 12 m at `b_max`.
    */
   function atSpeed() {
-    const { network, car } = longRoad();
-    const traffic = new Traffic(network);
+    const { car, traffic } = longRoad();
     const coming = car(vec(20, 0), vec(290, 0));
     traffic.add(coming);
     for (let i = 0; i < 2 / DT; i++) {
