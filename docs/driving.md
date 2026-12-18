@@ -2,20 +2,19 @@
 
 ## Scope
 
-- How a car drives along its path (`docs/traffic.md`, Path): it starts from
-  rest, slows for curves in time, and stops at its goal; its body turns as a
-  car's does, the rear cutting inside a curve.
-- Where the car goes is its path's: the front axle never leaves it.
-- Out of scope for now: other cars (following, gaps), junction rules.
+- How fast a car drives along its path (`docs/traffic.md`, Path): it starts
+  from rest, slows for curves in time, keeps its distance behind the car
+  ahead, and stops at its goal.
+- Where the car goes is its path's; how its body turns:
+  `docs/vehicle.md`, Turning.
+- Out of scope for now: junction rules (`docs/traffic.md`, Scope).
 
 ## Parameters
 
-- The same for every car:
-  - `v0` = cruising speed.
-  - `a` = acceleration while speeding up.
-  - `b` = deceleration while braking.
-  - `a_lat` = lateral acceleration kept, in a curve.
-  - `L` = wheelbase, front axle to rear axle.
+- From the car's type (`docs/vehicle.md`): `v0`, `a`, `b`, `b_max`,
+  `a_lat`.
+- The same for every car: `s0` = the gap left to the car ahead, stopped.
+  - The gap lies between two cars → no one car's type owns it.
 
 ## Speed limit
 
@@ -47,16 +46,57 @@
   - → the same work per step however long the path.
   - → braking starts just in time, and runs at exactly `b`.
 
+## Following
+
+- `g`: the gap, from the car's front bumper to the rear bumper of the car
+  ahead, along its path (`docs/traffic.md`, Queues).
+  - Along the path, though a rear axle cuts inside curves → off by
+    centimeters; `s0` covers it.
+- The car ahead taken as if it could stop dead where its rear bumper is now:
+
+      follow = √(2b·max(0, g − s0))
+
+  - The speed profile's braking formula with `x = 0`: braking at `b` from
+    `follow` stops exactly `s0` short of it.
+- → whatever the car ahead does, the car behind needs no more than `b`: it
+  can't stop faster than dead.
+  - Not so for a car that wasn't ahead before: one turning in, one spawned
+    (Emergency).
+- Following at the limit: the gap shrinks by `v·Δt` a step → `follow` falls
+  by `b·Δt` → braking at exactly `b`.
+- Stopped behind the car ahead: `s0` from its bumper.
+- At `v0`: `g = s0 + v0²/2b`, about 26 m and 1.9 s at 50 km/h — the gap town
+  traffic keeps.
+- A car further ahead than `s0 + v0²/2b` can't hold `follow` below `v0` →
+  not looked for.
+- No car ahead → no limit.
+
+## Emergency
+
+- A car can appear inside the stopping distance: turning in from another
+  road, spawned (`docs/traffic.md`).
+  - → `follow` falls faster than braking at `b` can keep up with.
+- The speed falls by at most `b_max·Δt` a step: hard braking, not an instant
+  stop.
+- Never through the car ahead: a step reaching past its rear bumper ends
+  there, at speed 0.
+  - A crash, drawn bumper to bumper.
+  - → no car passes the one ahead → a queue keeps its order
+    (`docs/traffic.md`, Queues).
+- Two cars already overlapping (a merge): the one behind holds still until
+  the one ahead has moved off.
+
 ## Moving
 
 - A new car starts at rest: `v = 0`.
 - Each step, the speed first, then the distance, then the rear axle:
-  - `v = min(v + a·Δt, allowed)`, `allowed` read where the car is at the
-    start of the step.
-  - `s += v·Δt`, carried into the next lines (`docs/traffic.md`, Moving).
-  - the rear axle dragged after the front (Turning).
-- The lowest of several speeds: speeding up, and the profile.
-  - A later limit (the car ahead) is one more term in the `min`.
+  - `v = max(v − b_max·Δt, min(v + a·Δt, allowed, follow))`, `allowed` read
+    where the car is, `follow` from the gap, both at the start of the step.
+  - `s += v·Δt`, at most to the car ahead (Emergency), carried into the next
+    lines (`docs/traffic.md`, Moving).
+  - the rear axle dragged after the front (`docs/vehicle.md`, Turning).
+- The lowest of several speeds: speeding up, the profile, the car ahead; but
+  falling no faster than `b_max`.
 - Read at the start of the step → a falling limit can be passed by at most
   `b·Δt` (in the range of 0.05 m/s typically).
 - The car does reach its goal: its speed falls toward 0 there, but it never
@@ -65,36 +105,8 @@
   - That is more than `d` once `d < 2b·Δt²` (a few mm) → the last step
     reaches the goal.
 
-## Turning
-
-![A car driving a half circle of radius R = 10 around a center O, seen at five places. The front axle stays on the path; the rear axle, L = 6 behind, cuts inside onto a dashed circle of radius √(R² − L²) = 8, and comes back onto the path on the straight after. On the half circle, the triangle O, rear, front, with a right angle at the rear](images/turning.svg)
-
-- Bicycle model: a car is two axles `L` apart, each pair of wheels as one.
-- Front axle: on the path, at the car's progress → the path steers it.
-- Rear axle: kept, dragged behind the front.
-  - Its wheels don't steer and don't slip sideways → it moves only along
-    the body.
-- Each step, after the front has moved to `F'`, the rear from `B` to:
-  - `B' = F' − L·(F' − B)/|F' − B|`
-  - pulled straight toward `F'` until `L` behind it again → along the body
-    as it is at the end of the step.
-  - A step is short against `L` (under 0.25 m against 2.7 m) → centimeters
-    off the exact curve (a tractrix).
-- Heading: from the rear axle to the front.
-- In a curve the rear cuts inside: on an arc of radius `R`, it settles on a
-  circle of radius `√(R² − L²)`.
-  - The body is tangent to the rear's circle → a right triangle: center,
-    rear, front; `R` the hypotenuse, `L` the body.
-- Starts with the rear `L` behind the front, along the path's heading at
-  its start.
-  - May stand off the path (behind a lane's start, inside a junction):
-    drawn only, nothing checks it.
-- Speed is the front axle's: the profile is along the path.
-  - The rear runs a tighter circle, slower → less sideways acceleration
-    than the front's `a_lat`.
-
 ## Relationship to other modules
 
-- In `src/core/traffic/`, beside the path: reads only its lines.
-- The vehicle keeps its profile, its speed and its rear axle
-  (`docs/traffic.md`, Vehicle).
+- In `src/core/traffic/`, beside the path: reads its lines, and the gap the
+  queues give (`docs/traffic.md`, Queues).
+- The vehicle keeps its profile and its speed (`docs/vehicle.md`, Vehicle).

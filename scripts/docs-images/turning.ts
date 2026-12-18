@@ -24,7 +24,7 @@ import {
 } from "./svg";
 
 /**
- * docs/driving.md, Turning: the front axle follows the path, the rear is
+ * docs/vehicle.md, Turning: the front axle follows the path, the rear is
  * dragged after it, cuts inside and settles on radius `√(R² − L²)`. A real
  * `Vehicle` driven through a half circle, its wheelbase longer than a car's
  * so the cut shows.

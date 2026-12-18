@@ -11,9 +11,9 @@ import {
 
 /**
  * A car driving a path: from rest, as fast as its speed profile allows, its
- * body turning as a car's does. See `docs/traffic.md`, Vehicle, and
- * `docs/driving.md`, Moving and Turning. The front axle is worked out from
- * its progress; the rear axle is kept, dragged after it.
+ * body turning as a car's does. See `docs/vehicle.md`, and
+ * `docs/driving.md`, Moving. The front axle is worked out from its progress;
+ * the rear axle is kept, dragged after it.
  */
 export class Vehicle {
   private progress: PathProgress = { line: 0, s: 0 };
@@ -102,7 +102,7 @@ export class Vehicle {
 /**
  * Where a rear axle ends up once its front axle has moved to `front`:
  * dragged after it, never sideways, until `wheelbase` behind it again. See
- * `docs/driving.md`, Turning.
+ * `docs/vehicle.md`, Turning.
  *
  * `B` the rear axle, `F'` the front axle's new place, `L` the wheelbase:
  *

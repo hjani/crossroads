@@ -370,8 +370,7 @@ crossings ignored. Ideas: `docs/ideas/lanes.md`.
 
 ### M15 — Traffic
 
-Cars driving to random destinations, with no collisions, interaction or
-cooperation between them. First, finding the way there.
+Cars driving to random destinations, without handling junction conflicts.
 
 - [x] `docs/routing.md` design note: the route between two points on the
       network, found by A* over sections driven one way
@@ -397,6 +396,33 @@ cooperation between them. First, finding the way there.
       the path, the rear trails a wheelbase behind and cuts inside in curves.
       The rear axle is kept and moved each step → `traffic.md`'s "position
       and heading are not kept" goes
+- [x] design notes: `vehicle.md`, new (the vehicle type; the vehicle and
+      turning, moved there), `driving.md` (following, emergency braking),
+      `traffic.md` (path parts, queues, waiting to enter)
+- [ ] vehicle type: `DrivingParameters` becomes `VehicleType`, with the
+      body's length and width; each car drawn at its type's size
+- [ ] core: the gap ahead of each car, from a queue per lane and per
+      connection, changed only when a bumper crosses a border. With tests
+- [ ] car following: a car keeps its distance behind the car ahead on its
+      path, slowing and stopping instead of driving through it. Paths that
+      cross or merge are left out
+- [ ] emergency braking: the speed falls at most at `b_max`, and a car never
+      drives through the one ahead — snapped to its bumper instead
+- [ ] spawn only into free space: room ahead, and every car behind can still
+      stop at `b`
+- [ ] a new car with no room waits at its start, tried again every step;
+      waiting cars count toward `N`
+
+### M16 — Graphics revamp
+
+The scene seen from any angle, in perspective, lit and shadowed.
+
+- [ ] new camera system: an orbital camera, and the tools updated to work
+      with it
+- [ ] perspective camera instead of the orthographic one
+- [ ] 3D models, for the cars for now (instanced boxes today)
+- [ ] lighting
+- [ ] shadows
 
 ## Backlog
 
