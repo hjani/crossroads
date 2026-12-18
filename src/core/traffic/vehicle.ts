@@ -1,6 +1,6 @@
 import { unitDirection, type Vec2 } from "../geometry/point";
 import type { Meters, MetersPerSecond, Seconds } from "../units";
-import { SpeedProfile } from "./driving";
+import { followSpeed, SpeedProfile } from "./driving";
 import {
   advanceAlong,
   directionOnPath,
@@ -25,6 +25,8 @@ export class Vehicle {
   private readonly profile: SpeedProfile;
   private frontPart: number;
   private rearPart: number;
+  private frontPartBefore: number;
+  private rearPartBefore: number;
 
   /**
    * At rest at the path's start, the rear axle `L` straight behind the front.
@@ -46,6 +48,8 @@ export class Vehicle {
     };
     this.frontPart = partIndexAt(path, this.frontAlongPath);
     this.rearPart = partIndexAt(path, this.rearAlongPath);
+    this.frontPartBefore = this.frontPart;
+    this.rearPartBefore = this.rearPart;
   }
 
   /** The network version its path was built on; valid only for that one. */
@@ -103,19 +107,49 @@ export class Vehicle {
     return this.rearPart;
   }
 
+  /** `frontPartIndex` before its last `move`: the borders it crossed then. */
+  get frontPartIndexBefore(): number {
+    return this.frontPartBefore;
+  }
+
+  /** `rearPartIndex` before its last `move`. */
+  get rearPartIndexBefore(): number {
+    return this.rearPartBefore;
+  }
+
+  /** `dt` seconds on, on its own: `updateSpeed`, then `move`. */
+  step(dt: Seconds, gapAhead: Meters = Infinity): void {
+    this.updateSpeed(dt, gapAhead);
+    this.move(dt);
+  }
+
   /**
-   * `dt` seconds on: the speed first, sped up by `a·dt` but no faster than
-   * allowed where the car is, then `speed·dt` meters on, then the rear axle
-   * dragged after the front. Nothing once arrived.
+   * The speed for the next `dt` seconds: sped up by `a·dt`, but no faster
+   * than allowed where the car is, nor than the car ahead allows from
+   * `gapAhead` (`followSpeed`). Moves nothing → changes no other car's gap.
+   * Nothing once arrived.
    */
-  step(dt: Seconds): void {
+  updateSpeed(dt: Seconds, gapAhead: Meters = Infinity): void {
     if (this.arrived) {
       return;
     }
     this.currentSpeed = Math.min(
       this.currentSpeed + this.type.acceleration * dt,
       this.profile.allowedAt(this.progress),
+      followSpeed(gapAhead, this.type),
     );
+  }
+
+  /**
+   * `speed·dt` meters on, then the rear axle dragged after the front, and the
+   * parts its body covers brought up to date. Nothing once arrived.
+   */
+  move(dt: Seconds): void {
+    this.frontPartBefore = this.frontPart;
+    this.rearPartBefore = this.rearPart;
+    if (this.arrived) {
+      return;
+    }
     this.progress = advanceAlong(
       this.path,
       this.progress,

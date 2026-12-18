@@ -34,6 +34,34 @@ export function followingReach({
 }
 
 /**
+ * The highest speed a car can have `gap` behind the car ahead and still stop
+ * `s0` short of it braking at `b`, taking the car ahead as if it could stop
+ * dead where it is (`docs/driving.md`, Following).
+ *
+ * `g` the gap, bumper to bumper; `s0` the gap left once stopped; `b` the
+ * deceleration:
+ *
+ * - the car ahead stopping dead → a place `g − s0` ahead allowing 0
+ * - `highestSpeedBefore` with `x = 0`, `d = g − s0`:
+ *
+ *       follow = √(2b·max(0, g − s0))
+ *
+ * What follows:
+ * - nothing the car ahead does stops it faster than dead → the car behind
+ *   never has to brake harder than `b`; only a car appearing ahead can make
+ *   it
+ * - following at the limit behind a stopped car, the gap shrinks by `v·Δt` a
+ *   step → `follow` falls by about `b·Δt` → braking at `b`
+ * - `g ≤ s0` → 0; `g = Infinity`, no car ahead → no limit
+ */
+export function followSpeed(
+  gap: Meters,
+  { deceleration }: VehicleType,
+): MetersPerSecond {
+  return highestSpeedBefore(0, Math.max(0, gap - MINIMUM_GAP), deceleration);
+}
+
+/**
  * The highest speed a line may be driven at: `v0` on a straight, less on an
  * arc tight enough to push a car sideways harder than `a_lat`.
  *

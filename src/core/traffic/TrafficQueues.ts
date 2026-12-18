@@ -40,15 +40,19 @@ export class TrafficQueues {
   }
 
   /**
-   * A car moved on, its bumpers on parts `rearBefore` and `frontBefore`
-   * before: into the queues its front bumper has entered, out of those its
-   * rear bumper has left. A part passed whole in one step is both.
+   * A car just moved on (`Vehicle.move`): into the queues its front bumper
+   * has entered, out of those its rear bumper has left. A part passed whole
+   * in one step is both.
    */
-  moved(car: Vehicle, rearBefore: number, frontBefore: number): void {
-    for (let part = frontBefore + 1; part <= car.frontPartIndex; part++) {
+  moved(car: Vehicle): void {
+    for (
+      let part = car.frontPartIndexBefore + 1;
+      part <= car.frontPartIndex;
+      part++
+    ) {
       this.join(car, part);
     }
-    for (let part = rearBefore; part < car.rearPartIndex; part++) {
+    for (let part = car.rearPartIndexBefore; part < car.rearPartIndex; part++) {
       this.leave(car, part);
     }
   }

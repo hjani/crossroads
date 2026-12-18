@@ -7,6 +7,8 @@ import { RoadNetwork } from "../network/RoadNetwork";
 import { seededRandom } from "../random";
 import { findRoute } from "../routing/route";
 import { addStraight } from "../testSupport";
+import type { Seconds } from "../units";
+import { MINIMUM_GAP } from "./driving";
 import { laneRouteOf } from "./laneRoute";
 import { pathAlong, pathOf, type Path } from "./path";
 import { Traffic } from "./Traffic";
@@ -41,6 +43,9 @@ const TYPE: VehicleType = {
   lateralAcceleration: 1,
   wheelbase: 3,
 };
+
+/** A simulation step (`docs/simulation.md`). */
+const DT: Seconds = 1 / 60;
 
 /**
  * Cars on `network`, each driving from one free point to another, which must
@@ -223,5 +228,72 @@ describe("Traffic.gapAhead", () => {
 
     expect(traffic.vehicles).toEqual([behind]);
     expect(traffic.gapAhead(behind)).toBe(Infinity);
+  });
+});
+
+describe("Traffic, following", () => {
+  /** 300 m toward +x, and cars on it. */
+  function longRoad() {
+    const network = new RoadNetwork();
+    addStraight(network, vec(0, 0), vec(300, 0));
+    return { network, ...carsOn(network) };
+  }
+
+  it("stops a car s0 behind a stopped one, never closer", () => {
+    const { network, car } = longRoad();
+    const traffic = new Traffic(network);
+    // No acceleration: stays where it starts.
+    traffic.add(car(vec(150, 0), vec(290, 0), { ...TYPE, acceleration: 0 }));
+    const coming = car(vec(20, 0), vec(290, 0));
+    traffic.add(coming);
+
+    let closest = Infinity;
+    for (let i = 0; i < 60 / DT; i++) {
+      traffic.step(DT);
+      closest = Math.min(closest, traffic.gapAhead(coming));
+    }
+
+    expect(coming.speed).toBe(0);
+    expect(traffic.gapAhead(coming)).toBeCloseTo(MINIMUM_GAP, 1);
+    // The last step may run past `s0` by under `2b·Δt²`, about 6 mm.
+    expect(closest).toBeGreaterThan(MINIMUM_GAP - 0.01);
+  });
+
+  it("never brakes harder than b behind a slower car, and takes its speed", () => {
+    const { network, car } = longRoad();
+    const traffic = new Traffic(network);
+    traffic.add(car(vec(100, 0), vec(290, 0), { ...TYPE, cruiseSpeed: 5 }));
+    const fast = car(vec(20, 0), vec(290, 0));
+    traffic.add(fast);
+
+    let hardest = 0;
+    for (let i = 0; i < 20 / DT; i++) {
+      const before = fast.speed;
+      traffic.step(DT);
+      hardest = Math.max(hardest, before - fast.speed);
+    }
+
+    // Gentler than `b`: the gap shrinks only by the difference in speed.
+    expect(hardest).toBeGreaterThan(0);
+    expect(hardest).toBeLessThanOrEqual(TYPE.deceleration * DT + 1e-9);
+    expect(fast.speed).toBeCloseTo(5);
+  });
+
+  it("moves the cars the same whatever order they are kept in", () => {
+    const { network, car } = longRoad();
+    const run = (reversed: boolean) => {
+      const traffic = new Traffic(network);
+      const slow = car(vec(100, 0), vec(290, 0), { ...TYPE, cruiseSpeed: 5 });
+      const fast = car(vec(20, 0), vec(290, 0));
+      for (const each of reversed ? [fast, slow] : [slow, fast]) {
+        traffic.add(each);
+      }
+      for (let i = 0; i < 10 / DT; i++) {
+        traffic.step(DT);
+      }
+      return [slow.frontAxle, fast.frontAxle];
+    };
+
+    expect(run(true)).toEqual(run(false));
   });
 });

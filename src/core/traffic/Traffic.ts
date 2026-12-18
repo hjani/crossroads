@@ -34,13 +34,24 @@ export class Traffic {
     return this.queues.gapAhead(vehicle);
   }
 
-  /** `dt` seconds on: every car moved, then those arrived or out of date removed. */
+  /**
+   * `dt` seconds on: every car moved, then those arrived or out of date
+   * removed (`docs/traffic.md`, Queues).
+   *
+   * Every speed is set from the gaps before any car moves → the result
+   * doesn't depend on the order of the cars. The queues follow once every
+   * car has moved → a car entering a lane is placed among the others where
+   * they are now.
+   */
   step(dt: Seconds): void {
     for (const car of this.cars) {
-      const rearBefore = car.rearPartIndex;
-      const frontBefore = car.frontPartIndex;
-      car.step(dt);
-      this.queues.moved(car, rearBefore, frontBefore);
+      car.updateSpeed(dt, this.queues.gapAhead(car));
+    }
+    for (const car of this.cars) {
+      car.move(dt);
+    }
+    for (const car of this.cars) {
+      this.queues.moved(car);
     }
 
     const version = this.network.version;

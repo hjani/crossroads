@@ -62,8 +62,10 @@
   can't stop faster than dead.
   - Not so for a car that wasn't ahead before: one turning in, one spawned
     (Emergency).
-- Following at the limit: the gap shrinks by `v·Δt` a step → `follow` falls
-  by `b·Δt` → braking at exactly `b`.
+- At the limit behind a stopped car: the gap shrinks by `v·Δt` a step →
+  `follow` falls by `b·Δt` → braking at exactly `b`.
+  - Behind a moving car the gap shrinks only by the difference in speed →
+    gentler, `b·(v − v_ahead)/v`.
 - Stopped behind the car ahead: `s0` from its bumper.
 - At `v0`: `g = s0 + v0²/2b`, about 26 m and 1.9 s at 50 km/h — the gap town
   traffic keeps.

@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { STRAIGHT, type PrimitiveLine } from "../geometry/lineGeometry";
 import { type Vec2 } from "../geometry/point";
-import { SpeedProfile, speedLimit } from "./driving";
+import {
+  followingReach,
+  followSpeed,
+  MINIMUM_GAP,
+  SpeedProfile,
+  speedLimit,
+} from "./driving";
 import { pathAlong, type Path } from "./path";
 import type { VehicleType } from "./vehicleType";
 
@@ -67,6 +73,30 @@ describe("speedLimit", () => {
     };
 
     expect(speedLimit(flat, TYPE)).toBe(10);
+  });
+});
+
+describe("followSpeed", () => {
+  it("is the speed from which braking at b stops s0 short of the car ahead", () => {
+    // 9 m to brake in: √(4·9) = 6.
+    expect(followSpeed(MINIMUM_GAP + 9, TYPE)).toBeCloseTo(6);
+  });
+
+  it("is 0 at s0 or closer", () => {
+    expect(followSpeed(MINIMUM_GAP, TYPE)).toBe(0);
+    expect(followSpeed(-1, TYPE)).toBe(0);
+  });
+
+  it("sets no limit with no car ahead", () => {
+    expect(followSpeed(Infinity, TYPE)).toBe(Infinity);
+  });
+});
+
+describe("followingReach", () => {
+  it("is where the car ahead no longer holds a car below its cruise speed", () => {
+    // s0 + 10²/4.
+    expect(followingReach(TYPE)).toBeCloseTo(MINIMUM_GAP + 25);
+    expect(followSpeed(followingReach(TYPE), TYPE)).toBeCloseTo(10);
   });
 });
 

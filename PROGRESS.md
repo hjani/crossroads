@@ -403,7 +403,7 @@ Cars driving to random destinations, without handling junction conflicts.
       body's length and width; each car drawn at its type's size
 - [x] core: the gap ahead of each car, from a queue per lane and per
       connection, changed only when a bumper crosses a border. With tests
-- [ ] car following: a car keeps its distance behind the car ahead on its
+- [x] car following: a car keeps its distance behind the car ahead on its
       path, slowing and stopping instead of driving through it. Paths that
       cross or merge are left out
 - [ ] emergency braking: the speed falls at most at `b_max`, and a car never

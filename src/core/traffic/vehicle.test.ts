@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { STRAIGHT, type PrimitiveLine } from "../geometry/lineGeometry";
 import { distance, dot, type Vec2 } from "../geometry/point";
 import type { Seconds } from "../units";
+import { MINIMUM_GAP } from "./driving";
 import { pathAlong, type Path } from "./path";
 import { Vehicle } from "./vehicle";
 import type { VehicleType } from "./vehicleType";
@@ -78,6 +79,23 @@ describe("Vehicle", () => {
     // 1 + 2 + … + 10 m, then 10 steps at 10 m/s.
     expect(car.speed).toBe(10);
     expectAt(car.frontAxle, 155, 0);
+  });
+
+  it("drives no faster than the car ahead allows", () => {
+    const car = new Vehicle(long, TYPE);
+    for (let i = 0; i < 5; i++) {
+      car.step(1);
+    }
+
+    // 4 m to brake in: √(4·4) = 4, down from 5.
+    car.step(1, MINIMUM_GAP + 4);
+    expect(car.speed).toBeCloseTo(4);
+
+    // At `s0`: stopped where it is.
+    const { x } = car.frontAxle;
+    car.step(1, MINIMUM_GAP);
+    expect(car.speed).toBe(0);
+    expect(car.frontAxle.x).toBe(x);
   });
 
   it("brakes ahead of an arc, and reaches it at the arc's limit", () => {
