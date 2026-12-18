@@ -21,6 +21,14 @@ export interface VehicleType {
 }
 
 /**
+ * `o`: from an axle to its bumper, the same at both ends, the body being
+ * centered between the axles.
+ */
+export function overhang({ length, wheelbase }: VehicleType): Meters {
+  return (length - wheelbase) / 2;
+}
+
+/**
  * A compact car's size and wheelbase, driven at a town's 50 km/h,
  * comfortable rather than sporty.
  */

@@ -1,29 +1,24 @@
 import { describe, expect, it } from "vitest";
-import {
-  lineLength,
-  STRAIGHT,
-  type ArcGeometry,
-} from "../geometry/lineGeometry";
-import { distance, type Vec2 } from "../geometry/point";
+import { STRAIGHT, type PrimitiveLine } from "../geometry/lineGeometry";
+import { type Vec2 } from "../geometry/point";
 import { SpeedProfile, speedLimit } from "./driving";
-import type { Path, PathLine } from "./path";
+import { pathAlong, type Path } from "./path";
 import type { VehicleType } from "./vehicleType";
 
 function vec(x: number, z: number): Vec2 {
   return { x, z };
 }
 
-function straight(from: Vec2, to: Vec2): PathLine {
-  return { from, to, geometry: STRAIGHT, length: distance(from, to) };
+function straight(from: Vec2, to: Vec2): PrimitiveLine {
+  return { from, to, geometry: STRAIGHT };
 }
 
-function arc(from: Vec2, to: Vec2, via: Vec2): PathLine {
-  const geometry: ArcGeometry = { kind: "arc", via };
-  return { from, to, geometry, length: lineLength(from, to, geometry) };
+function arc(from: Vec2, to: Vec2, via: Vec2): PrimitiveLine {
+  return { from, to, geometry: { kind: "arc", via } };
 }
 
-function pathOfLines(...lines: PathLine[]): Path {
-  return { lines, version: 0 };
+function pathOfLines(...lines: PrimitiveLine[]): Path {
+  return pathAlong(lines, 0);
 }
 
 /**
@@ -65,11 +60,10 @@ describe("speedLimit", () => {
   });
 
   it("takes an arc with its via in line with its ends for a straight", () => {
-    const flat: PathLine = {
+    const flat: PrimitiveLine = {
       from: vec(0, 0),
       to: vec(100, 0),
       geometry: { kind: "arc", via: vec(50, 0) },
-      length: 100,
     };
 
     expect(speedLimit(flat, TYPE)).toBe(10);
@@ -97,7 +91,9 @@ describe("SpeedProfile", () => {
 
   it("holds an arc's limit all along it", () => {
     expect(profile.allowedAt({ line: 1, s: 0 })).toBeCloseTo(5);
-    expect(profile.allowedAt({ line: 1, s: bend.length })).toBeCloseTo(5);
+    expect(profile.allowedAt({ line: 1, s: road.lines[1].length })).toBeCloseTo(
+      5,
+    );
   });
 
   it("brakes to a stop at the goal", () => {

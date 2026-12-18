@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
-import {
-  lineLength,
-  STRAIGHT,
-  type ArcGeometry,
-} from "../geometry/lineGeometry";
+import { STRAIGHT, type PrimitiveLine } from "../geometry/lineGeometry";
 import { distance, dot, type Vec2 } from "../geometry/point";
 import type { Seconds } from "../units";
-import type { Path, PathLine } from "./path";
+import { pathAlong, type Path } from "./path";
 import { Vehicle } from "./vehicle";
 import type { VehicleType } from "./vehicleType";
 
@@ -19,17 +15,16 @@ function expectAt(point: Vec2, x: number, z: number): void {
   expect(point.z).toBeCloseTo(z);
 }
 
-function straight(from: Vec2, to: Vec2): PathLine {
-  return { from, to, geometry: STRAIGHT, length: distance(from, to) };
+function straight(from: Vec2, to: Vec2): PrimitiveLine {
+  return { from, to, geometry: STRAIGHT };
 }
 
-function arc(from: Vec2, to: Vec2, via: Vec2): PathLine {
-  const geometry: ArcGeometry = { kind: "arc", via };
-  return { from, to, geometry, length: lineLength(from, to, geometry) };
+function arc(from: Vec2, to: Vec2, via: Vec2): PrimitiveLine {
+  return { from, to, geometry: { kind: "arc", via } };
 }
 
-function pathOfLines(...lines: PathLine[]): Path {
-  return { lines, version: 0 };
+function pathOfLines(...lines: PrimitiveLine[]): Path {
+  return pathAlong(lines, 0);
 }
 
 /**

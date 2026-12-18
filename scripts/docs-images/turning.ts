@@ -1,12 +1,15 @@
 import { arcPolyline } from "../../src/core/geometry/arc";
-import { lineLength, STRAIGHT } from "../../src/core/geometry/lineGeometry";
+import {
+  STRAIGHT,
+  type PrimitiveLine,
+} from "../../src/core/geometry/lineGeometry";
 import {
   distance,
   unitDirection,
   type Vec2,
 } from "../../src/core/geometry/point";
 import { STEP_SECONDS } from "../../src/core/simulation/SimulationClock";
-import type { PathLine } from "../../src/core/traffic/path";
+import { pathAlong } from "../../src/core/traffic/path";
 import { Vehicle } from "../../src/core/traffic/vehicle";
 import { CAR } from "../../src/core/traffic/vehicleType";
 import {
@@ -58,9 +61,13 @@ interface Axles {
   readonly rear: Vec2;
 }
 
-function pathLine(from: Vec2, to: Vec2, via: Vec2 | null = null): PathLine {
+function pathLine(
+  from: Vec2,
+  to: Vec2,
+  via: Vec2 | null = null,
+): PrimitiveLine {
   const geometry = via === null ? STRAIGHT : { kind: "arc" as const, via };
-  return { from, to, geometry, length: lineLength(from, to, geometry) };
+  return { from, to, geometry };
 }
 
 export function turning(): string {
@@ -72,10 +79,10 @@ export function turning(): string {
     pathLine({ x: r, z: 0 }, { x: -r, z: 0 }, { x: 0, z: r }),
     pathLine({ x: -r, z: 0 }, { x: -r, z: -EXIT }),
   ];
-  const car = new Vehicle(
-    { lines, version: 0 },
-    { ...CAR, wheelbase: WHEELBASE },
-  );
+  const car = new Vehicle(pathAlong(lines, 0), {
+    ...CAR,
+    wheelbase: WHEELBASE,
+  });
 
   // Driven to the goal; `s` the front's meters along the path.
   const axlesNow = (): Axles => ({ front: car.frontAxle, rear: car.rearAxle });

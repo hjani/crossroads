@@ -401,7 +401,7 @@ Cars driving to random destinations, without handling junction conflicts.
       `traffic.md` (path parts, queues, waiting to enter)
 - [x] vehicle type: `DrivingParameters` becomes `VehicleType`, with the
       body's length and width; each car drawn at its type's size
-- [ ] core: the gap ahead of each car, from a queue per lane and per
+- [x] core: the gap ahead of each car, from a queue per lane and per
       connection, changed only when a bumper crosses a border. With tests
 - [ ] car following: a car keeps its distance behind the car ahead on its
       path, slowing and stopping instead of driving through it. Paths that

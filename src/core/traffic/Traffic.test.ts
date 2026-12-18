@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { STRAIGHT } from "../geometry/lineGeometry";
 import { type Vec2 } from "../geometry/point";
+import { LaneGraph } from "../lanes/LaneGraph";
+import { RoadLayout } from "../layout/RoadLayout";
 import { RoadNetwork } from "../network/RoadNetwork";
+import { seededRandom } from "../random";
+import { findRoute } from "../routing/route";
 import { addStraight } from "../testSupport";
-import type { Path } from "./path";
+import { laneRouteOf } from "./laneRoute";
+import { pathAlong, pathOf, type Path } from "./path";
 import { Traffic } from "./Traffic";
 import { Vehicle } from "./vehicle";
 import type { VehicleType } from "./vehicleType";
@@ -12,14 +17,15 @@ function vec(x: number, z: number): Vec2 {
   return { x, z };
 }
 
-/** `length` meters toward +x, valid for `network` as it is now. */
+/**
+ * `length` meters toward +x, valid for `network` as it is now; on no lane, so
+ * a car on it sees no car ahead.
+ */
 function road(network: RoadNetwork, length = 100): Path {
-  return {
-    lines: [
-      { from: vec(0, 0), to: vec(length, 0), geometry: STRAIGHT, length },
-    ],
-    version: network.version,
-  };
+  return pathAlong(
+    [{ from: vec(0, 0), to: vec(length, 0), geometry: STRAIGHT }],
+    network.version,
+  );
 }
 
 /**
@@ -35,6 +41,47 @@ const TYPE: VehicleType = {
   lateralAcceleration: 1,
   wheelbase: 3,
 };
+
+/**
+ * Cars on `network`, each driving from one free point to another, which must
+ * have a route; and the lane graph they drive. One lane graph for all → cars
+ * on one lane share its queue.
+ */
+function carsOn(network: RoadNetwork) {
+  const laneGraph = new LaneGraph(network, new RoadLayout(network));
+  const car = (from: Vec2, to: Vec2, type = TYPE): Vehicle => {
+    const route = findRoute(network, from, to);
+    if (route === null) {
+      throw new Error("expected a route");
+    }
+    const laneRoute = laneRouteOf(network, laneGraph, route, seededRandom(1));
+    return new Vehicle(pathOf(laneRoute), type);
+  };
+  return { laneGraph, car };
+}
+
+/** 100 m toward +x, then 100 m toward +z: a right turn. */
+function rightAngleBend(): RoadNetwork {
+  const network = new RoadNetwork();
+  const ab = addStraight(network, vec(0, 0), vec(100, 0));
+  addStraight(network, ab.to, vec(100, 100));
+  return network;
+}
+
+/**
+ * A T: 100 m toward +x into a junction, on 100 m toward +x or right 100 m
+ * toward +z; and where the lane into the junction ends.
+ */
+function tJunction() {
+  const network = new RoadNetwork();
+  const stem = addStraight(network, vec(0, 0), vec(100, 0));
+  addStraight(network, stem.to, vec(200, 0));
+  addStraight(network, stem.to, vec(100, 100));
+  const { laneGraph, car } = carsOn(network);
+  // Lane +1 first, running toward +x.
+  const [lane] = laneGraph.lanesAlong(stem.id);
+  return { network, car, exit: lane.centerline.to.x };
+}
 
 describe("Traffic", () => {
   it("moves every car each step", () => {
@@ -77,5 +124,104 @@ describe("Traffic", () => {
     traffic.step(1);
 
     expect(traffic.vehicles).toEqual([]);
+  });
+});
+
+// `TYPE`: bumpers 1 m ahead of the front axle and 4 m behind it → two cars
+// with front axles `d` apart leave a gap of `d − 5`.
+describe("Traffic.gapAhead", () => {
+  it("is from a car's front bumper to the rear bumper of the car ahead in its lane", () => {
+    const network = new RoadNetwork();
+    addStraight(network, vec(0, 0), vec(200, 0));
+    const { car } = carsOn(network);
+    const traffic = new Traffic(network);
+    const ahead = car(vec(100, 0), vec(190, 0));
+    const behind = car(vec(50, 0), vec(190, 0));
+    // Added back to front: the one ahead goes in by where it is.
+    traffic.add(behind);
+    traffic.add(ahead);
+
+    expect(traffic.gapAhead(behind)).toBeCloseTo(45);
+    expect(traffic.gapAhead(ahead)).toBe(Infinity);
+  });
+
+  it("looks past its own lane, across a junction", () => {
+    const network = rightAngleBend();
+    const { car } = carsOn(network);
+    const traffic = new Traffic(network);
+    const ahead = car(vec(100, 50), vec(100, 90));
+    const behind = car(vec(20, 0), vec(100, 90));
+    traffic.add(ahead);
+    traffic.add(behind);
+
+    // `behind` passes `ahead`'s front axle 40 m before the goal both share.
+    const last = behind.path.lines[behind.path.lines.length - 1];
+    const toAhead = last.start + last.length - 40;
+    expect(traffic.gapAhead(behind)).toBeCloseTo(toAhead - 5);
+  });
+
+  it("sees no car further on than its reach", () => {
+    const network = rightAngleBend();
+    const { car } = carsOn(network);
+    const traffic = new Traffic(network);
+    // Reach `s0 + v0²/2b` = 2 + 10²/20 = 7 m: not out of its own lane.
+    const slow = { ...TYPE, cruiseSpeed: 10 };
+    traffic.add(car(vec(100, 50), vec(100, 90)));
+    const behind = car(vec(20, 0), vec(100, 90), slow);
+    traffic.add(behind);
+
+    expect(traffic.gapAhead(behind)).toBe(Infinity);
+  });
+
+  it("still sees a car turning off while its tail is in the lane", () => {
+    const { network, car, exit } = tJunction();
+    const traffic = new Traffic(network);
+    const turning = car(vec(exit - 1, 0), vec(100, 90));
+    traffic.add(turning);
+    traffic.step(0.5);
+    // Its front on the connection, its rear still in the lane.
+    expect(turning.frontPartIndex).toBe(1);
+    expect(turning.rearPartIndex).toBe(0);
+
+    const straightOn = car(vec(exit - 30, 0), vec(190, 0));
+    traffic.add(straightOn);
+
+    // Both bumpers on the straight lane, measured from where each car started.
+    const rear = exit - 1 + turning.rearAlongPath;
+    const front = exit - 30 + 1;
+    expect(traffic.gapAhead(straightOn)).toBeCloseTo(rear - front);
+  });
+
+  it("no longer sees it once its tail has left the lane", () => {
+    const { network, car, exit } = tJunction();
+    const traffic = new Traffic(network);
+    const turning = car(vec(exit - 1, 0), vec(100, 90));
+    traffic.add(turning);
+    for (let i = 0; i < 1000 && turning.rearPartIndex === 0; i++) {
+      traffic.step(0.1);
+    }
+    expect(turning.rearPartIndex).toBeGreaterThan(0);
+
+    const straightOn = car(vec(exit - 30, 0), vec(190, 0));
+    traffic.add(straightOn);
+
+    expect(traffic.gapAhead(straightOn)).toBe(Infinity);
+  });
+
+  it("forgets a car once it has arrived", () => {
+    const network = new RoadNetwork();
+    addStraight(network, vec(0, 0), vec(200, 0));
+    const { car } = carsOn(network);
+    const traffic = new Traffic(network);
+    const ahead = car(vec(100, 0), vec(110, 0));
+    const behind = car(vec(50, 0), vec(190, 0));
+    traffic.add(ahead);
+    traffic.add(behind);
+
+    // Long enough for `ahead` to drive its 10 m.
+    traffic.step(2);
+
+    expect(traffic.vehicles).toEqual([behind]);
+    expect(traffic.gapAhead(behind)).toBe(Infinity);
   });
 });

@@ -4,11 +4,13 @@ import { SpeedProfile } from "./driving";
 import {
   advanceAlong,
   directionOnPath,
+  distanceAlong,
+  partIndexAt,
   pointOnPath,
   type Path,
   type PathProgress,
 } from "./path";
-import { CAR, type VehicleType } from "./vehicleType";
+import { CAR, overhang, type VehicleType } from "./vehicleType";
 
 /**
  * A car driving a path: from rest, as fast as its speed profile allows, its
@@ -21,6 +23,8 @@ export class Vehicle {
   private currentSpeed: MetersPerSecond = 0;
   private rear: Vec2;
   private readonly profile: SpeedProfile;
+  private frontPart: number;
+  private rearPart: number;
 
   /**
    * At rest at the path's start, the rear axle `L` straight behind the front.
@@ -40,6 +44,8 @@ export class Vehicle {
       x: front.x - type.wheelbase * heading.x,
       z: front.z - type.wheelbase * heading.z,
     };
+    this.frontPart = partIndexAt(path, this.frontAlongPath);
+    this.rearPart = partIndexAt(path, this.rearAlongPath);
   }
 
   /** The network version its path was built on; valid only for that one. */
@@ -57,6 +63,44 @@ export class Vehicle {
     const { lines } = this.path;
     const last = lines.length - 1;
     return this.progress.line === last && this.progress.s >= lines[last].length;
+  }
+
+  /**
+   * Its front bumper, in meters along its path from the path's start: `o`
+   * ahead of the front axle.
+   */
+  get frontAlongPath(): Meters {
+    return distanceAlong(this.path, this.progress) + overhang(this.type);
+  }
+
+  /**
+   * Its rear bumper, in meters along its path from the path's start: `L + o`
+   * behind the front axle. Negative while behind the path's start.
+   */
+  get rearAlongPath(): Meters {
+    return (
+      distanceAlong(this.path, this.progress) -
+      this.type.wheelbase -
+      overhang(this.type)
+    );
+  }
+
+  /**
+   * The part of its path its front bumper is on, as an index into
+   * `path.parts`; −1 on a path of no parts.
+   */
+  get frontPartIndex(): number {
+    return this.frontPart;
+  }
+
+  /**
+   * The part of its path its rear bumper is on, as an index into
+   * `path.parts`: the first while behind the path's start; −1 on a path of
+   * no parts. Its body covers this part, `frontPartIndex`, and every one
+   * between.
+   */
+  get rearPartIndex(): number {
+    return this.rearPart;
   }
 
   /**
@@ -78,6 +122,12 @@ export class Vehicle {
       this.currentSpeed * dt,
     );
     this.rear = dragRearAxle(this.rear, this.frontAxle, this.type.wheelbase);
+    this.frontPart = partIndexAt(
+      this.path,
+      this.frontAlongPath,
+      this.frontPart,
+    );
+    this.rearPart = partIndexAt(this.path, this.rearAlongPath, this.rearPart);
   }
 
   /** Where its front axle is: on the path, as far as it has driven. */

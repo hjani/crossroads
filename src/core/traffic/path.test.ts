@@ -4,6 +4,7 @@ import {
   lineLength,
   pointOnLine,
   STRAIGHT,
+  type PrimitiveLine,
 } from "../geometry/lineGeometry";
 import { distance, type Vec2 } from "../geometry/point";
 import { LANE_WIDTH_METERS as v } from "../lanes/lane";
@@ -19,10 +20,12 @@ import { laneRouteOf, type LaneRoute } from "./laneRoute";
 import {
   advanceAlong,
   directionOnPath,
+  distanceAlong,
+  partIndexAt,
+  pathAlong,
   pathOf,
   pointOnPath,
   type Path,
-  type PathLine,
 } from "./path";
 
 function vec(x: number, z: number): Vec2 {
@@ -62,8 +65,8 @@ function pathBetween(network: RoadNetwork, from: Vec2, to: Vec2): Path {
   return pathOf(laneRouteBetween(network, from, to));
 }
 
-function straight(from: Vec2, to: Vec2): PathLine {
-  return { from, to, geometry: STRAIGHT, length: distance(from, to) };
+function straight(from: Vec2, to: Vec2): PrimitiveLine {
+  return { from, to, geometry: STRAIGHT };
 }
 
 /**
@@ -104,14 +107,14 @@ function sCurve(): { network: RoadNetwork; section: Section } {
 }
 
 // 100 m toward +x, a 0.5 m jog toward +z, then 50 m on toward +z.
-const bend: Path = {
-  lines: [
+const bend: Path = pathAlong(
+  [
     straight(vec(0, 0), vec(100, 0)),
     straight(vec(100, 0), vec(100, 0.5)),
     straight(vec(100, 0.5), vec(100, 50.5)),
   ],
-  version: 0,
-};
+  0,
+);
 
 describe("pathOf", () => {
   it("drives lanes and connections end to end, cut at the start and the goal", () => {
@@ -241,6 +244,39 @@ describe("pathOf", () => {
     expect(distance(lines[0].from, vec(40, 20))).toBeCloseTo(20 + v / 2);
   });
 
+  it("starts each line where the lines before it end, along the path", () => {
+    const network = rightAngleBend();
+
+    const { lines } = pathBetween(network, vec(10, 0), vec(100, 50));
+
+    let start = 0;
+    for (const line of lines) {
+      expect(line.start).toBeCloseTo(start);
+      start += line.length;
+    }
+  });
+
+  it("lists the lanes and connections it runs along, where each starts", () => {
+    const network = rightAngleBend();
+    const laneRoute = laneRouteBetween(network, vec(10, 0), vec(100, 50));
+
+    const { lines, parts } = pathOf(laneRoute);
+
+    // One line on each lane, the connection's pieces between them.
+    const [first, second] = laneRoute.lanes;
+    expect(parts).toHaveLength(3);
+    expect(parts[0].laneOrConnection).toBe(first);
+    expect(parts[1].laneOrConnection).toBe(laneRoute.connections[0]);
+    expect(parts[2].laneOrConnection).toBe(second);
+    expect(parts.map(({ start }) => start)).toEqual([
+      0,
+      lines[1].start,
+      lines[lines.length - 1].start,
+    ]);
+    // Joined at the start on the first lane, at the start of the others.
+    expect(parts.map(({ offset }) => offset)).toEqual([laneRoute.start, 0, 0]);
+  });
+
   it("leaves out a connection with no length", () => {
     // Equally wide roads end to end: nothing set back at the join → the
     // connection there is a point.
@@ -248,11 +284,12 @@ describe("pathOf", () => {
     const ab = addStraight(network, vec(0, 0), vec(100, 0));
     addStraight(network, ab.to, vec(200, 0));
 
-    const { lines } = pathBetween(network, vec(10, 0), vec(150, 0));
+    const { lines, parts } = pathBetween(network, vec(10, 0), vec(150, 0));
 
     expect(lines).toHaveLength(2);
     expectAt(lines[0].to, 100, v / 2);
     expectAt(lines[1].from, 100, v / 2);
+    expect(parts).toHaveLength(2);
   });
 
   it("gives no lines when start and goal are the same place", () => {
@@ -299,6 +336,36 @@ describe("advanceAlong", () => {
       line: 2,
       s: 50,
     });
+  });
+});
+
+describe("distanceAlong", () => {
+  it("adds how far along its line a progress is to where the line starts", () => {
+    expect(distanceAlong(bend, { line: 2, s: 20 })).toBeCloseTo(120.5);
+  });
+});
+
+describe("partIndexAt", () => {
+  // Three parts: the first lane, the connection, the second lane.
+  const path = pathBetween(rightAngleBend(), vec(10, 0), vec(100, 50));
+  const [, connection, second] = path.parts;
+
+  it("finds the last part starting at or before a distance", () => {
+    expect(partIndexAt(path, connection.start - 0.01)).toBe(0);
+    expect(partIndexAt(path, connection.start)).toBe(1);
+    expect(partIndexAt(path, second.start + 5)).toBe(2);
+  });
+
+  it("gives the first part for a distance before the path's start", () => {
+    expect(partIndexAt(path, -3)).toBe(0);
+  });
+
+  it("searches on from a part given", () => {
+    expect(partIndexAt(path, second.start + 5, 1)).toBe(2);
+  });
+
+  it("gives −1 on a path of no parts", () => {
+    expect(partIndexAt(bend, 10)).toBe(-1);
   });
 });
 

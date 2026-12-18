@@ -5,6 +5,35 @@ import { lineAt, type Path, type PathProgress } from "./path";
 import type { VehicleType } from "./vehicleType";
 
 /**
+ * `s0`: the gap a car leaves to the car ahead once stopped, the same for
+ * every car (`docs/driving.md`, Parameters).
+ */
+export const MINIMUM_GAP: Meters = 2;
+
+/**
+ * How far ahead of a car's front bumper the car ahead can still slow it
+ * down; one further away is not looked for (`docs/driving.md`, Following).
+ *
+ * `g` the gap to the car ahead, `b` the deceleration, `v0` the cruising
+ * speed:
+ *
+ * - the car ahead allows `√(2b·(g − s0))`, taken as if it could stop dead
+ * - that is at least `v0` once `2b·(g − s0) ≥ v0²`:
+ *
+ *       reach = s0 + v0²/2b
+ *
+ * What follows:
+ * - past it, the car ahead allows more than the speed profile ever does
+ *   (`v0` at most) → it can't slow the car down
+ */
+export function followingReach({
+  cruiseSpeed,
+  deceleration,
+}: VehicleType): Meters {
+  return MINIMUM_GAP + (cruiseSpeed * cruiseSpeed) / (2 * deceleration);
+}
+
+/**
  * The highest speed a line may be driven at: `v0` on a straight, less on an
  * arc tight enough to push a car sideways harder than `a_lat`.
  *
