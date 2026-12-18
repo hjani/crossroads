@@ -2,32 +2,7 @@ import { arcCircle } from "../geometry/arc";
 import type { PrimitiveLine } from "../geometry/lineGeometry";
 import type { Meters, MetersPerSecond, MetersPerSecondSquared } from "../units";
 import { lineAt, type Path, type PathProgress } from "./path";
-
-/** How a car drives, the same for every car (`docs/driving.md`, Parameters). */
-export interface DrivingParameters {
-  /** `v0`: on a straight, nothing ahead. */
-  readonly cruiseSpeed: MetersPerSecond;
-  /** `a`: while speeding up. */
-  readonly acceleration: MetersPerSecondSquared;
-  /** `b`: while braking. */
-  readonly deceleration: MetersPerSecondSquared;
-  /** `a_lat`: kept, in a curve. */
-  readonly lateralAcceleration: MetersPerSecondSquared;
-  /** `L`: front axle to rear axle. */
-  readonly wheelbase: Meters;
-}
-
-/**
- * Every car's: a town's 50 km/h, comfortable rather than sporty; a compact
- * car's wheelbase.
- */
-export const CAR: DrivingParameters = {
-  cruiseSpeed: 14,
-  acceleration: 3,
-  deceleration: 4,
-  lateralAcceleration: 2.5,
-  wheelbase: 2.7,
-};
+import type { VehicleType } from "./vehicleType";
 
 /**
  * The highest speed a line may be driven at: `v0` on a straight, less on an
@@ -46,7 +21,7 @@ export const CAR: DrivingParameters = {
  */
 export function speedLimit(
   { from, to, geometry }: PrimitiveLine,
-  { cruiseSpeed, lateralAcceleration }: DrivingParameters,
+  { cruiseSpeed, lateralAcceleration }: VehicleType,
 ): MetersPerSecond {
   const circle =
     geometry.kind === "arc" ? arcCircle(from, to, geometry.via) : null;
@@ -119,14 +94,14 @@ export class SpeedProfile {
 
   constructor(
     private readonly path: Path,
-    parameters: DrivingParameters,
+    type: VehicleType,
   ) {
-    this.deceleration = parameters.deceleration;
+    this.deceleration = type.deceleration;
     let exit = 0;
     for (let i = path.lines.length - 1; i >= 0; i--) {
       const line = path.lines[i];
       const entry = Math.min(
-        speedLimit(line, parameters),
+        speedLimit(line, type),
         highestSpeedBefore(exit, line.length, this.deceleration),
       );
       this.entrySpeeds[i] = entry;

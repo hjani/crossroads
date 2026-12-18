@@ -5,8 +5,9 @@ import {
   type ArcGeometry,
 } from "../geometry/lineGeometry";
 import { distance, type Vec2 } from "../geometry/point";
-import { SpeedProfile, speedLimit, type DrivingParameters } from "./driving";
+import { SpeedProfile, speedLimit } from "./driving";
 import type { Path, PathLine } from "./path";
+import type { VehicleType } from "./vehicleType";
 
 function vec(x: number, z: number): Vec2 {
   return { x, z };
@@ -29,7 +30,9 @@ function pathOfLines(...lines: PathLine[]): Path {
  * Round answers: an arc of radius `R` is limited to `√R`, and `d` meters
  * before a place allowing `x` the speed is `√(x² + 4d)`.
  */
-const PARAMETERS: DrivingParameters = {
+const TYPE: VehicleType = {
+  length: 5,
+  width: 2,
   cruiseSpeed: 10,
   acceleration: 1,
   deceleration: 2,
@@ -46,11 +49,11 @@ const bend = arc(vec(100, 0), vec(125, 25), vec(100 + e, 25 - e));
 
 describe("speedLimit", () => {
   it("is the cruise speed on a straight", () => {
-    expect(speedLimit(straight(vec(0, 0), vec(100, 0)), PARAMETERS)).toBe(10);
+    expect(speedLimit(straight(vec(0, 0), vec(100, 0)), TYPE)).toBe(10);
   });
 
   it("is √(a_lat·R) on an arc", () => {
-    expect(speedLimit(bend, PARAMETERS)).toBeCloseTo(5);
+    expect(speedLimit(bend, TYPE)).toBeCloseTo(5);
   });
 
   it("is never above the cruise speed, however wide the arc", () => {
@@ -58,7 +61,7 @@ describe("speedLimit", () => {
     const f = 400 * Math.SQRT1_2;
     const wide = arc(vec(0, 0), vec(400, 400), vec(f, 400 - f));
 
-    expect(speedLimit(wide, PARAMETERS)).toBe(10);
+    expect(speedLimit(wide, TYPE)).toBe(10);
   });
 
   it("takes an arc with its via in line with its ends for a straight", () => {
@@ -69,7 +72,7 @@ describe("speedLimit", () => {
       length: 100,
     };
 
-    expect(speedLimit(flat, PARAMETERS)).toBe(10);
+    expect(speedLimit(flat, TYPE)).toBe(10);
   });
 });
 
@@ -80,7 +83,7 @@ describe("SpeedProfile", () => {
     bend,
     straight(vec(125, 25), vec(125, 125)),
   );
-  const profile = new SpeedProfile(road, PARAMETERS);
+  const profile = new SpeedProfile(road, TYPE);
 
   it("allows the cruise speed with nothing near ahead", () => {
     expect(profile.allowedAt({ line: 0, s: 0 })).toBe(10);
@@ -115,12 +118,12 @@ describe("SpeedProfile", () => {
 
     // 6 m before the arc, as in `road`.
     expect(
-      new SpeedProfile(cut, PARAMETERS).allowedAt({ line: 0, s: 94 }),
+      new SpeedProfile(cut, TYPE).allowedAt({ line: 0, s: 94 }),
     ).toBeCloseTo(7);
   });
 
   it("has nothing to tell on a path of no lines", () => {
-    const empty = new SpeedProfile(pathOfLines(), PARAMETERS);
+    const empty = new SpeedProfile(pathOfLines(), TYPE);
 
     expect(() => empty.allowedAt({ line: 0, s: 0 })).toThrow();
   });

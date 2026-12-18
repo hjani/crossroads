@@ -6,9 +6,9 @@ import {
   type Vec2,
 } from "../../src/core/geometry/point";
 import { STEP_SECONDS } from "../../src/core/simulation/SimulationClock";
-import { CAR } from "../../src/core/traffic/driving";
 import type { PathLine } from "../../src/core/traffic/path";
 import { Vehicle } from "../../src/core/traffic/vehicle";
+import { CAR } from "../../src/core/traffic/vehicleType";
 import {
   dimension,
   EDGE,
@@ -41,8 +41,8 @@ const WHEELBASE = 6;
 const ENTRY = 6;
 const EXIT = 12;
 
-/** A body around its axles: `TrafficView`'s overhang, a bus's width. */
-const OVERHANG = 0.9;
+/** A body around its axles: a car's overhang, a bus's width. */
+const OVERHANG = (CAR.length - CAR.wheelbase) / 2;
 const BODY_WIDTH = 2.5;
 
 /** Where along the path, in meters, a body is drawn; one more at the goal. */

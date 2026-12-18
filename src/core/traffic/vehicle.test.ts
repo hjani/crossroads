@@ -6,9 +6,9 @@ import {
 } from "../geometry/lineGeometry";
 import { distance, dot, type Vec2 } from "../geometry/point";
 import type { Seconds } from "../units";
-import type { DrivingParameters } from "./driving";
 import type { Path, PathLine } from "./path";
 import { Vehicle } from "./vehicle";
+import type { VehicleType } from "./vehicleType";
 
 function vec(x: number, z: number): Vec2 {
   return { x, z };
@@ -37,7 +37,9 @@ function pathOfLines(...lines: PathLine[]): Path {
  * `R` is limited to `√R`; `L` = 3 → on a circle of radius 5 the rear axle
  * settles on `√(5² − 3²)` = 4.
  */
-const PARAMETERS: DrivingParameters = {
+const TYPE: VehicleType = {
+  length: 5,
+  width: 2,
   cruiseSpeed: 10,
   acceleration: 1,
   deceleration: 2,
@@ -59,7 +61,7 @@ const corner = pathOfLines(
 
 describe("Vehicle", () => {
   it("starts at rest, and speeds up by a·Δt each step", () => {
-    const car = new Vehicle(long, PARAMETERS);
+    const car = new Vehicle(long, TYPE);
     expect(car.speed).toBe(0);
 
     car.step(1);
@@ -72,7 +74,7 @@ describe("Vehicle", () => {
   });
 
   it("speeds up no further than the cruise speed", () => {
-    const car = new Vehicle(long, PARAMETERS);
+    const car = new Vehicle(long, TYPE);
 
     for (let i = 0; i < 20; i++) {
       car.step(1);
@@ -93,7 +95,7 @@ describe("Vehicle", () => {
         arc(vec(100, 0), vec(125, 25), vec(100 + e, 25 - e)),
         straight(vec(125, 25), vec(125, 125)),
       ),
-      PARAMETERS,
+      TYPE,
     );
 
     let top = 0;
@@ -108,7 +110,7 @@ describe("Vehicle", () => {
   });
 
   it("brakes to a stop at its goal, arrives, and stays there", () => {
-    const car = new Vehicle(corner, PARAMETERS);
+    const car = new Vehicle(corner, TYPE);
 
     for (let i = 0; i < 100_000 && !car.arrived; i++) {
       car.step(DT);
@@ -117,13 +119,13 @@ describe("Vehicle", () => {
     expect(car.arrived).toBe(true);
     expectAt(car.frontAxle, 100, 50);
     // The last step starts under 2b·Δt² from the goal, at √(2b·d) < 2b·Δt.
-    expect(car.speed).toBeLessThan(2 * PARAMETERS.deceleration * DT);
+    expect(car.speed).toBeLessThan(2 * TYPE.deceleration * DT);
     car.step(DT);
     expectAt(car.frontAxle, 100, 50);
   });
 
   it("starts with its rear axle a wheelbase straight behind the front", () => {
-    const car = new Vehicle(long, PARAMETERS);
+    const car = new Vehicle(long, TYPE);
 
     expectAt(car.frontAxle, 0, 0);
     expectAt(car.rearAxle, -3, 0);
@@ -131,7 +133,7 @@ describe("Vehicle", () => {
   });
 
   it("drags its rear axle along a straight, a wheelbase behind", () => {
-    const car = new Vehicle(long, PARAMETERS);
+    const car = new Vehicle(long, TYPE);
 
     car.step(1);
     car.step(1);
@@ -149,7 +151,7 @@ describe("Vehicle", () => {
         arc(vec(5, 0), vec(-5, 0), vec(0, 5)),
         arc(vec(-5, 0), vec(5, 0), vec(0, -5)),
       ),
-      PARAMETERS,
+      TYPE,
     );
 
     for (let i = 0; i < 100_000 && !car.arrived; i++) {
@@ -163,7 +165,7 @@ describe("Vehicle", () => {
   });
 
   it("swings round onto the next line, rather than snapping to it", () => {
-    const car = new Vehicle(corner, PARAMETERS);
+    const car = new Vehicle(corner, TYPE);
 
     while (car.frontAxle.z === 0) {
       car.step(DT);
@@ -184,6 +186,6 @@ describe("Vehicle", () => {
   });
 
   it("can't be put on a path of no lines", () => {
-    expect(() => new Vehicle(pathOfLines(), PARAMETERS)).toThrow();
+    expect(() => new Vehicle(pathOfLines(), TYPE)).toThrow();
   });
 });

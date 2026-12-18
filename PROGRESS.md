@@ -399,7 +399,7 @@ Cars driving to random destinations, without handling junction conflicts.
 - [x] design notes: `vehicle.md`, new (the vehicle type; the vehicle and
       turning, moved there), `driving.md` (following, emergency braking),
       `traffic.md` (path parts, queues, waiting to enter)
-- [ ] vehicle type: `DrivingParameters` becomes `VehicleType`, with the
+- [x] vehicle type: `DrivingParameters` becomes `VehicleType`, with the
       body's length and width; each car drawn at its type's size
 - [ ] core: the gap ahead of each car, from a queue per lane and per
       connection, changed only when a bumper crosses a border. With tests

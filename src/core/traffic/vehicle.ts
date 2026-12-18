@@ -1,6 +1,6 @@
 import { unitDirection, type Vec2 } from "../geometry/point";
 import type { Meters, MetersPerSecond, Seconds } from "../units";
-import { CAR, SpeedProfile, type DrivingParameters } from "./driving";
+import { SpeedProfile } from "./driving";
 import {
   advanceAlong,
   directionOnPath,
@@ -8,6 +8,7 @@ import {
   type Path,
   type PathProgress,
 } from "./path";
+import { CAR, type VehicleType } from "./vehicleType";
 
 /**
  * A car driving a path: from rest, as fast as its speed profile allows, its
@@ -27,17 +28,17 @@ export class Vehicle {
    */
   constructor(
     readonly path: Path,
-    private readonly parameters: DrivingParameters = CAR,
+    readonly type: VehicleType = CAR,
   ) {
     if (path.lines.length === 0) {
       throw new Error("A vehicle on a path of no lines");
     }
-    this.profile = new SpeedProfile(path, parameters);
+    this.profile = new SpeedProfile(path, type);
     const front = this.frontAxle;
     const heading = directionOnPath(path, this.progress);
     this.rear = {
-      x: front.x - parameters.wheelbase * heading.x,
-      z: front.z - parameters.wheelbase * heading.z,
+      x: front.x - type.wheelbase * heading.x,
+      z: front.z - type.wheelbase * heading.z,
     };
   }
 
@@ -68,7 +69,7 @@ export class Vehicle {
       return;
     }
     this.currentSpeed = Math.min(
-      this.currentSpeed + this.parameters.acceleration * dt,
+      this.currentSpeed + this.type.acceleration * dt,
       this.profile.allowedAt(this.progress),
     );
     this.progress = advanceAlong(
@@ -76,11 +77,7 @@ export class Vehicle {
       this.progress,
       this.currentSpeed * dt,
     );
-    this.rear = dragRearAxle(
-      this.rear,
-      this.frontAxle,
-      this.parameters.wheelbase,
-    );
+    this.rear = dragRearAxle(this.rear, this.frontAxle, this.type.wheelbase);
   }
 
   /** Where its front axle is: on the path, as far as it has driven. */
