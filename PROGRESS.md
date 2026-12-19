@@ -410,7 +410,7 @@ Cars driving to random destinations, without handling junction conflicts.
       drives through the one ahead — snapped to its bumper instead
 - [x] spawn only into free space: room ahead, and every car behind can still
       stop at `b`
-- [ ] a new car with no room waits at its start, tried again every step;
+- [x] a new car with no room waits at its start, tried again every step;
       waiting cars count toward `N`
 
 ### M16 — Graphics revamp

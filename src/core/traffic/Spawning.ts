@@ -9,13 +9,14 @@ import type { Traffic } from "./Traffic";
 import { Vehicle } from "./vehicle";
 
 /**
- * Keeps `count` cars on the network, as a simulation component stepped after
- * `Traffic` (`docs/traffic.md`, Spawning): below `count`, one new car a step,
- * from a random place to another, in lanes picked at random, if it has room
- * where it starts.
+ * Keeps `count` cars on the network or waiting to enter it, as a simulation
+ * component stepped after `Traffic` (`docs/traffic.md`, Spawning): below
+ * `count`, one new car a step, from a random place to another, in lanes
+ * picked at random. One with no room where it starts waits there.
  */
 export class Spawning {
   private readonly random: () => number;
+  private waitingCars: Vehicle[] = [];
 
   /**
    * The same `seed` on the same network → the same cars. `laneGraph` must be
@@ -31,34 +32,59 @@ export class Spawning {
     this.random = seededRandom(seed);
   }
 
+  /** The cars made that have had no room where they start, oldest first. */
+  get waiting(): readonly Vehicle[] {
+    return this.waitingCars;
+  }
+
   /**
-   * A new car, if there are fewer than `count`. None this step where the two
-   * places don't connect, are one place, or the start has no room
-   * (`Traffic.hasRoomFor`): the next step tries again, from new places.
+   * The waiting cars made for an older network version dropped; a new car
+   * made, if fewer than `count` are driving and waiting; then each waiting
+   * car let in, oldest first, if it has room where it starts
+   * (`Traffic.hasRoomFor`). One let in is on the network before the next is
+   * tried → two never take one place.
    */
   step(): void {
-    if (this.traffic.vehicles.length >= this.count) {
-      return;
+    const version = this.network.version;
+    this.waitingCars = this.waitingCars.filter(
+      (car) => car.version === version,
+    );
+    if (this.traffic.vehicles.length + this.waitingCars.length < this.count) {
+      const car = this.newCar();
+      if (car !== null) {
+        this.waitingCars.push(car);
+      }
     }
+
+    const stillWaiting: Vehicle[] = [];
+    for (const car of this.waitingCars) {
+      if (this.traffic.hasRoomFor(car)) {
+        this.traffic.add(car);
+      } else {
+        stillWaiting.push(car);
+      }
+    }
+    this.waitingCars = stillWaiting;
+  }
+
+  /**
+   * A car from a random place to another; null where the two don't connect,
+   * or are one place: the next step tries again, from new places.
+   */
+  private newCar(): Vehicle | null {
     const start = this.randomLocation();
     const goal = this.randomLocation();
     if (start === null || goal === null) {
-      return;
+      return null;
     }
     const route = findRouteBetweenLocations(this.network, start, goal);
     if (route === null) {
-      return;
+      return null;
     }
     const path = pathOf(
       laneRouteOf(this.network, this.laneGraph, route, this.random),
     );
-    if (path.lines.length === 0) {
-      return;
-    }
-    const car = new Vehicle(path);
-    if (this.traffic.hasRoomFor(car)) {
-      this.traffic.add(car);
-    }
+    return path.lines.length === 0 ? null : new Vehicle(path);
   }
 
   /**

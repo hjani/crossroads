@@ -67,19 +67,62 @@ describe("Spawning", () => {
     expect(traffic.vehicles).toHaveLength(0);
   });
 
-  it("puts a new car only where it has room", () => {
-    // 30 m: room for a few cars per lane, at most.
+  /**
+   * 50 cars wanted on 30 m of road, room for a few per lane at most: 100
+   * steps of spawning alone.
+   */
+  function crowded() {
     const network = new RoadNetwork();
     addStraight(network, vec(0, 0), vec(30, 0));
     const { traffic, spawning } = spawningOn(network, 50, 1);
-
     stepTimes(spawning, 100);
+    return { network, traffic, spawning };
+  }
+
+  it("puts a new car only where it has room", () => {
+    const { traffic } = crowded();
 
     // All at rest: room means `s0` from every car, ahead and behind.
     expect(traffic.vehicles.length).toBeGreaterThan(1);
     expect(traffic.vehicles.length).toBeLessThan(50);
     for (const car of traffic.vehicles) {
       expect(traffic.gapAhead(car)).toBeGreaterThanOrEqual(MINIMUM_GAP);
+    }
+  });
+
+  it("keeps a car with no room waiting, and counts it toward count", () => {
+    const { traffic, spawning } = crowded();
+
+    expect(spawning.waiting.length).toBeGreaterThan(0);
+    expect(traffic.vehicles.length + spawning.waiting.length).toBe(50);
+  });
+
+  it("lets a waiting car in once its place frees up", () => {
+    const { traffic, spawning } = crowded();
+    const oldest = spawning.waiting[0];
+
+    // The cars driving reach their goals, and others take their places.
+    for (let i = 0; i < 6000 && !traffic.vehicles.includes(oldest); i++) {
+      traffic.step(1 / 60);
+      spawning.step();
+    }
+
+    expect(traffic.vehicles).toContain(oldest);
+    expect(spawning.waiting).not.toContain(oldest);
+  });
+
+  it("drops its waiting cars once the network has changed", () => {
+    const { network, traffic, spawning } = crowded();
+    const before = spawning.waiting;
+    expect(before.length).toBeGreaterThan(0);
+
+    addStraight(network, vec(0, 50), vec(30, 50));
+    traffic.step(1 / 60);
+    spawning.step();
+
+    for (const car of before) {
+      expect(spawning.waiting).not.toContain(car);
+      expect(traffic.vehicles).not.toContain(car);
     }
   });
 
