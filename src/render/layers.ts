@@ -1,7 +1,9 @@
 /**
  * Heights above the ground plane, in meters, for everything drawn on it —
- * bottom to top. The camera looks straight down, so a higher layer draws
- * over a lower one wherever they overlap.
+ * bottom to top. The camera is always above the ground, so along every ray
+ * a higher layer is nearer than a lower one, and draws over it wherever
+ * they overlap. Millimeters apart → it takes the depth precision
+ * `Viewport`'s clip range keeps.
  *
  * All of them clear the reference grid at zero.
  */

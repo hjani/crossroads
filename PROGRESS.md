@@ -417,9 +417,8 @@ Cars driving to random destinations, without handling junction conflicts.
 
 The scene seen from any angle, in perspective, lit and shadowed.
 
-- [ ] new camera system: an orbital camera, and the tools updated to work
-      with it
-- [ ] perspective camera instead of the orthographic one
+- [x] new camera system: an orbital perspective camera instead of the
+      orthographic one, and the tools updated to work with it
 - [ ] 3D models, for the cars for now (instanced boxes today)
 - [ ] lighting
 - [ ] shadows

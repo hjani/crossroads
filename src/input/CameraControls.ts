@@ -1,8 +1,8 @@
 import type { Seconds } from "../core/units";
 
 /**
- * A camera navigation scheme: owns the camera's position and zoom in
- * response to user input.
+ * A camera navigation scheme: owns where the camera is and where it looks,
+ * in response to user input.
  *
  * Implementations are interchangeable — a caller drives one per frame
  * without depending on the navigation style.

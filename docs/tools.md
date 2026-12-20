@@ -22,6 +22,11 @@
   - A tool works in the space the decision belongs to:
     - road endpoint → position on the ground
     - pick radius, drag threshold → pixels, must not change with zoom
+  - A pixel over no ground (the sky, in a tilted view) has no ground
+    position → a tool ignores input there.
+  - How far a pixel reaches on the ground depends on where it is on screen
+    once the view tilts → a distance in pixels is turned into meters at the
+    ground point it is measured from, not once for the whole screen.
 - Presses, moves and releases arrive separately, not as finished clicks → a
   tool can act on a drag (moving a node, dragging out a curve) without the
   framework guessing the gesture.
@@ -63,8 +68,9 @@
 
 ### Keeping up with the view
 
-- The camera can move between any two events a tool hears: panning and
-  zooming aren't the tool's, and happen whatever it is in the middle of.
+- The camera can move between any two events a tool hears: panning,
+  zooming and orbiting aren't the tool's, and happen whatever it is in the
+  middle of.
 - A camera move, or a modifier pressed with the cursor standing still,
   changes what is under the cursor with no pointer event to say so.
 - → the framework notifies the active tool after every event it hands it
@@ -109,7 +115,7 @@ When no welding, placement is at:
 Units:
 
 - Node pick radius: pixels → it is how close the cursor _looks_ to a node →
-  the same target at any zoom.
+  the same target at any zoom, near or far in a tilted view.
 - Grid pitch: meters, fixed → a grid that changed with zoom would place the
   same click differently depending on the view.
 
@@ -323,8 +329,9 @@ First to answer wins:
 - Ctrl, held: place the point without rounding it; welding still applies.
 - C: smart arc, show the plan for every offered direction at the start
   (debug view).
-- Middle button: unclaimed, kept for an orbiting camera later.
-- Panning works mid-edit: start a section, move the view, finish it.
+- Middle button: orbit (`docs/camera-controls.md`).
+- Moving the view works mid-edit: start a section, pan, zoom or orbit,
+  finish it.
 
 ## Relationship to other modules
 

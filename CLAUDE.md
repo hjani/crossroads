@@ -13,7 +13,7 @@ TypeScript 7 + Three.js + Vite, running in the browser.
 
 - TypeScript strict mode (see `tsconfig.json`). Avoid `any`.
 - use of globals like `window`
-  (`PanZoomControls(viewport, domElement, window)`): Don't reach for a
+  (`OrbitCameraControls(viewport, domElement, window)`): Don't reach for a
   global from inside a class.
 - US English throughout — identifiers, comments and docs (`center`, not
   `centre`).

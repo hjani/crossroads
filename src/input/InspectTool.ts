@@ -167,7 +167,7 @@ export class InspectTool implements Tool {
    * from the junction.
    */
   private selectionAt(ground: Vec2): Selection | null {
-    const radius = this.viewport.pixelsToMeters(PICK_RADIUS_PIXELS);
+    const radius = this.viewport.pixelsToMeters(PICK_RADIUS_PIXELS, ground);
 
     const node = nearestNode(this.network, ground, radius);
     if (node !== null) {

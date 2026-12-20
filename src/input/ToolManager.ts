@@ -38,7 +38,7 @@ export class ToolManager {
 
   /**
    * Pointer input is taken from `domElement`, keyboard input from
-   * `window` — as in `PanZoomControls`, which shares the same element.
+   * `window` — as in `OrbitCameraControls`, which shares the same element.
    */
   constructor(
     private readonly domElement: HTMLElement,

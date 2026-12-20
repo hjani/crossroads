@@ -102,7 +102,7 @@ export function placeSectionEnd(
   ground: Vec2,
   { useGrid }: { useGrid: boolean },
 ): Placement {
-  const radius = pickRadiusMeters(viewport);
+  const radius = pickRadiusMeters(viewport, ground);
 
   const node = nearestNode(network, ground, radius);
   if (node !== null) {
@@ -244,10 +244,10 @@ export function withinPickRadius(
   ground: Vec2,
   of: Vec2,
 ): boolean {
-  return distance(ground, of) <= pickRadiusMeters(viewport);
+  return distance(ground, of) <= pickRadiusMeters(viewport, ground);
 }
 
-/** The weld radius as a distance on the ground, at the current zoom. */
-function pickRadiusMeters(viewport: Viewport): Meters {
-  return viewport.pixelsToMeters(PICK_RADIUS_PIXELS);
+/** The weld radius as a distance on the ground, at `at` in the current view. */
+function pickRadiusMeters(viewport: Viewport, at: Vec2): Meters {
+  return viewport.pixelsToMeters(PICK_RADIUS_PIXELS, at);
 }

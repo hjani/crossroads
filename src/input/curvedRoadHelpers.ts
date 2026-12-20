@@ -68,7 +68,8 @@ export function capturedDirection(
 ): Vec2 | null {
   const from = start.position;
   if (
-    distance(ground, from) <= viewport.pixelsToMeters(CAPTURE_RADIUS_PIXELS)
+    distance(ground, from) <=
+    viewport.pixelsToMeters(CAPTURE_RADIUS_PIXELS, ground)
   ) {
     return null;
   }

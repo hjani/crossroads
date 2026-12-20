@@ -8,7 +8,7 @@ import { Traffic } from "./core/traffic/Traffic";
 import { ArcSectionTool } from "./input/ArcSectionTool";
 import { ConnectorTool } from "./input/ConnectorTool";
 import { InspectTool } from "./input/InspectTool";
-import { PanZoomControls } from "./input/PanZoomControls";
+import { OrbitCameraControls } from "./input/OrbitCameraControls";
 import { SectionSettings } from "./input/SectionSettings";
 import { SmartArcTool } from "./input/SmartArcTool";
 import { StraightSectionTool } from "./input/StraightSectionTool";
@@ -39,7 +39,7 @@ function handleResize() {
 window.addEventListener("resize", handleResize);
 handleResize();
 
-const controls = new PanZoomControls(viewport, renderer.domElement, window);
+const controls = new OrbitCameraControls(viewport, renderer.domElement, window);
 
 const grid = new THREE.GridHelper(1000, 20);
 scene.add(grid);

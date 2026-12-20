@@ -267,7 +267,7 @@ export class ConnectorTool implements Tool {
    */
   private recordTrail(ground: Vec2): void {
     this.trail.push(ground);
-    const reach = this.viewport.pixelsToMeters(HEADING_TRAIL_PIXELS);
+    const reach = this.viewport.pixelsToMeters(HEADING_TRAIL_PIXELS, ground);
     let along = 0;
     for (let index = this.trail.length - 1; index > 0; index--) {
       along += distance(this.trail[index], this.trail[index - 1]);
@@ -313,7 +313,10 @@ export class ConnectorTool implements Tool {
 
     const end = this.endAt(this.start, this.aim.ground, this.aim.placed);
     if (end === null || !isWeld(end)) {
-      const release = this.viewport.pixelsToMeters(RELEASE_DISTANCE_PIXELS);
+      const release = this.viewport.pixelsToMeters(
+        RELEASE_DISTANCE_PIXELS,
+        this.aim.ground,
+      );
       if (
         this.arrival !== null &&
         distance(this.aim.ground, this.arrival.weld.position) > release
