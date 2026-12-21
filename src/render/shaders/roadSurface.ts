@@ -2,7 +2,6 @@ import * as THREE from "three/webgpu";
 import {
   abs,
   attribute,
-  cameraViewMatrix,
   color,
   float,
   fract,
@@ -10,25 +9,18 @@ import {
   max,
   min,
   mix,
-  output,
-  select,
   smoothstep,
-  transformNormalByViewMatrix,
-  uniformArray,
   varying,
-  vec3,
-  vec4,
 } from "three/tsl";
 import {
   EDGE_LINE_INNER_METERS,
   EDGE_LINE_INSET_METERS,
 } from "../../core/layout/markings";
 import { CROSSING_DEPTH_METERS } from "../../core/layout/roadway";
-import { HIGHLIGHT_OPACITY, STATE_COLOR } from "../colors";
+import { STATE_COLOR } from "../colors";
 import { PART_STATE } from "../PartStates";
-import { STATE_TINTS } from "../stateTints";
 import type { LaneMarks } from "./laneMarks";
-import { ramp } from "./roadSurfaceUtils";
+import { GROUND_NORMAL, ramp, tintedOutput } from "./roadSurfaceUtils";
 
 /** Half a crossing bar, in periods: as much bar as gap. */
 const BAR_HALF = 0.25;
@@ -57,13 +49,6 @@ export function makeRoadSurfaceMaterial(
   // The part's `PART_STATE`, the same at every vertex of a part. An integer
   // varying is never interpolated: taken from one vertex.
   const state = varying(attribute("state", "float").toInt());
-  // Indexed by state.
-  const stateColors = uniformArray<"color">(
-    Object.values(PART_STATE).map(
-      (state) => new THREE.Color(STATE_TINTS[state]),
-    ),
-    "color",
-  );
 
   // Pixel sizes: meters, dash periods and bar periods to a pixel. `px` is
   // taken of `u`, not `d`: `abs` kinks at the centerline.
@@ -100,27 +85,14 @@ export function makeRoadSurfaceMaterial(
     color(MARKING_COLOR),
     max(edgeLine, lanes, bar),
   );
-  // No state → no tint.
-  const tint = select(state.equal(PART_STATE.NONE), 0, HIGHLIGHT_OPACITY);
 
   const material = new THREE.MeshLambertNodeMaterial({
     // Seen only from above, so which way a triangle winds doesn't matter.
     side: THREE.DoubleSide,
   });
   material.colorNode = surface;
-  // Level ground faces straight up. Given here rather than per vertex: a
-  // vertex normal is flipped on a triangle seen from behind, and the winding
-  // is not kept consistent.
-  material.normalNode = transformNormalByViewMatrix(
-    vec3(0, 1, 0),
-    cameraViewMatrix,
-  );
-  // The tint is interface: mixed into the lit color, so it reads the same in
-  // sun and in shade.
-  material.outputNode = vec4(
-    mix(output.rgb, stateColors.element(state), tint),
-    output.a,
-  );
+  material.normalNode = GROUND_NORMAL;
+  material.outputNode = tintedOutput(state);
   // Not drawn where false.
   material.maskNode = state.notEqual(PART_STATE.HIDDEN);
   return material;

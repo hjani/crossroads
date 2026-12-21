@@ -425,7 +425,7 @@ The scene seen from any angle, in perspective, lit and shadowed.
 - [x] lighting: a sun and a sky light (`docs/lighting.md`); the cars lit by
       their model's own material, the road still unlit
 - [x] switch from WebGLRenderer to WebGPURenderer
-- [ ] shadows
+- [x] shadows
 - [ ] skybox
 
 ## Backlog

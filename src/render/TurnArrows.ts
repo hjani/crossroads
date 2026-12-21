@@ -1,10 +1,10 @@
-import * as THREE from "three";
+import * as THREE from "three/webgpu";
+import { attribute, color, varying } from "three/tsl";
 import type { TurnArrow, Turns } from "../core/lanes/turnArrows";
 import type { SectionId } from "../core/network/types";
-import { HIGHLIGHT_OPACITY } from "./colors";
 import { LAYER } from "./layers";
 import { PART_STATE, type PartStates, type SetPartState } from "./PartStates";
-import { STATE_TINTS } from "./stateTints";
+import { GROUND_NORMAL, tintedOutput } from "./shaders/roadSurfaceUtils";
 import { arrowShape, type ArrowShape } from "./turnArrowShapes";
 
 /** White, as the surface shader's markings. */
@@ -12,13 +12,14 @@ const MARKING_COLOR = 0xffffff;
 
 type ArrowMesh = THREE.InstancedMesh<
   THREE.BufferGeometry,
-  THREE.MeshBasicMaterial
+  THREE.MeshLambertNodeMaterial
 >;
 
 /**
  * Draws turn arrows on the road surface (`docs/road-markings.md`, Turn
  * arrows): a mesh per shape, drawn once per arrow of that shape (instanced),
- * each arrow in its roadway's state (`docs/part-states.md`).
+ * each arrow in its roadway's state (`docs/part-states.md`). Paint on the
+ * asphalt: lit and shadowed with it, the tint laid over as on the surface.
  *
  * Told which arrows to draw, as `RoadSurface` is told its parts.
  */
@@ -26,16 +27,7 @@ export class TurnArrows {
   /** Add this to the scene once; `setArrows` replaces what it shows. */
   readonly sceneObject = new THREE.Group();
 
-  private readonly material = new THREE.MeshBasicMaterial({
-    color: MARKING_COLOR,
-    // Seen only from above, so which way a triangle winds doesn't matter.
-    side: THREE.DoubleSide,
-    // At the surface's own height, drawn over it by a depth offset: counted
-    // in depth steps, it holds for a tilted camera, where a height wouldn't.
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1,
-  });
+  private readonly material = makeArrowMaterial();
   /** By `shapeKey`: made the first time an arrow has that shape, kept after. */
   private readonly shapes = new Map<string, ShapeInstances>();
   private drawnStatesVersion = -1;
@@ -94,6 +86,26 @@ export class TurnArrows {
   }
 }
 
+/** White paint, each arrow in the state its `state` instance attribute holds. */
+function makeArrowMaterial(): THREE.MeshLambertNodeMaterial {
+  const material = new THREE.MeshLambertNodeMaterial({
+    // Seen only from above, so which way a triangle winds doesn't matter.
+    side: THREE.DoubleSide,
+    // At the surface's own height, drawn over it by a depth offset: counted
+    // in depth steps, it holds for a tilted camera, where a height wouldn't.
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
+  material.colorNode = color(MARKING_COLOR);
+  material.normalNode = GROUND_NORMAL;
+  // The arrow's `PART_STATE`, one per instance.
+  material.outputNode = tintedOutput(
+    varying(attribute("state", "float").toInt()),
+  );
+  return material;
+}
+
 /** Names the shape showing `turns`: the same turns, the same name. */
 function shapeKey(turns: Turns): string {
   return (["left", "straight", "right"] as const)
@@ -109,15 +121,13 @@ class ShapeInstances {
   /** Holds the mesh, which is replaced when it grows. */
   readonly sceneObject = new THREE.Group();
 
-  private readonly geometry: THREE.BufferGeometry;
   private mesh: ArrowMesh;
   private arrows: readonly TurnArrow[] = [];
 
   constructor(
-    shape: ArrowShape,
-    private readonly material: THREE.MeshBasicMaterial,
+    private readonly shape: ArrowShape,
+    private readonly material: THREE.MeshLambertNodeMaterial,
   ) {
-    this.geometry = shapeGeometry(shape);
     this.mesh = this.makeMesh(1);
   }
 
@@ -125,8 +135,7 @@ class ShapeInstances {
   setArrows(arrows: readonly TurnArrow[]): void {
     this.arrows = arrows;
     if (arrows.length > this.mesh.instanceMatrix.count) {
-      this.sceneObject.remove(this.mesh);
-      this.mesh.dispose();
+      this.removeMesh();
       this.mesh = this.makeMesh(arrows.length);
     }
   }
@@ -140,7 +149,7 @@ class ShapeInstances {
     const up = new THREE.Vector3(0, 1, 0);
     const right = new THREE.Vector3();
     const matrix = new THREE.Matrix4();
-    const color = new THREE.Color();
+    const stateAttribute = this.mesh.geometry.getAttribute("state");
     let count = 0;
     for (const { lane, tip, heading: h } of this.arrows) {
       const state = states.get(lane.section) ?? PART_STATE.NONE;
@@ -153,47 +162,49 @@ class ShapeInstances {
         .makeBasis(forward, up, right)
         .setPosition(tip.x, LAYER.ROAD_SURFACE, tip.z);
       this.mesh.setMatrixAt(count, matrix);
-
-      // As the surface shader tints its markings.
-      color.set(MARKING_COLOR);
-      if (state !== PART_STATE.NONE) {
-        color.lerp(new THREE.Color(STATE_TINTS[state]), HIGHLIGHT_OPACITY);
-      }
-      this.mesh.setColorAt(count, color);
+      stateAttribute.setX(count, state);
       count++;
     }
 
     this.mesh.count = count;
     this.mesh.instanceMatrix.needsUpdate = true;
-    if (this.mesh.instanceColor !== null) {
-      this.mesh.instanceColor.needsUpdate = true;
-    }
+    stateAttribute.needsUpdate = true;
     // Culled by the instances' bounds: they moved.
     this.mesh.computeBoundingSphere();
   }
 
   /** Releases the GPU buffers behind this shape's arrows. Unusable after. */
   dispose(): void {
-    this.mesh.dispose();
-    this.geometry.dispose();
+    this.removeMesh();
   }
 
-  /** An empty mesh with room for `capacity` arrows, in the scene. */
+  /**
+   * An empty mesh with room for `capacity` arrows, in the scene. Its geometry
+   * is its own: the `state` per instance has to have as much room, and a
+   * geometry releases only the attributes it holds when disposed.
+   */
   private makeMesh(capacity: number): ArrowMesh {
-    const mesh = new THREE.InstancedMesh(
-      this.geometry,
-      this.material,
-      capacity,
+    const geometry = shapeGeometry(this.shape);
+    geometry.setAttribute(
+      "state",
+      new THREE.InstancedBufferAttribute(
+        new Float32Array(capacity),
+        1,
+      ).setUsage(THREE.DynamicDrawUsage),
     );
-    // Made up front rather than by the first `setColorAt`, so the material
-    // is compiled for colors per instance from the start.
-    mesh.instanceColor = new THREE.InstancedBufferAttribute(
-      new Float32Array(capacity * 3),
-      3,
-    );
+    const mesh = new THREE.InstancedMesh(geometry, this.material, capacity);
     mesh.count = 0;
+    // Takes the cars' shadows, as the asphalt it is painted on.
+    mesh.receiveShadow = true;
     this.sceneObject.add(mesh);
     return mesh;
+  }
+
+  /** Takes the mesh out of the scene and releases its buffers. */
+  private removeMesh(): void {
+    this.sceneObject.remove(this.mesh);
+    this.mesh.dispose();
+    this.mesh.geometry.dispose();
   }
 }
 

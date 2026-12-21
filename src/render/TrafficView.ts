@@ -104,6 +104,9 @@ export class TrafficView {
       // The cars move every frame: bounds to cull by would need working out
       // again every frame, for a view that mostly shows them anyway.
       mesh.frustumCulled = false;
+      // Onto the road, each other, and themselves.
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
       this.sceneObject.add(mesh);
       return mesh;
     });

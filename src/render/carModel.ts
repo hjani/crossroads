@@ -83,6 +83,10 @@ export async function loadCarModel(spec: CarModelSpec): Promise<CarModel> {
   ) {
     throw new Error(`Car model ${spec.url} should have one material`);
   }
+  // Kenney's models are double-sided, and a double-sided material casts with
+  // both sides: a face turned to the sun then shades itself in stripes. Cast
+  // with the back faces only: the far side of the body.
+  material.shadowSide = THREE.BackSide;
   // The loaded geometries are copied into the merged ones; the material is
   // kept as it is.
   for (const mesh of meshes) {

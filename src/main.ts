@@ -30,6 +30,8 @@ import { ViewSettingsPanel } from "./ui/ViewSettingsPanel";
 
 // Falls back to WebGL 2 where the browser has no WebGPU.
 const renderer = new THREE.WebGPURenderer({ antialias: true });
+// Off unless asked for; the lights and meshes say who casts and receives.
+renderer.shadowMap.enabled = true;
 // Draws nothing until the GPU device is ready.
 await renderer.init();
 document.body.appendChild(renderer.domElement);
@@ -44,7 +46,7 @@ function handleResize() {
 window.addEventListener("resize", handleResize);
 handleResize();
 
-scene.add(new Lighting().sceneObject);
+scene.add(new Lighting(viewport).sceneObject);
 
 const controls = new OrbitCameraControls(viewport, renderer.domElement, window);
 

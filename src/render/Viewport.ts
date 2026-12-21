@@ -158,6 +158,26 @@ export class Viewport {
   }
 
   /**
+   * How far the camera is from the ground point at the center of the canvas:
+   * the point the view is centered on. Null if the view axis never meets the
+   * ground.
+   *
+   * - `h`: the camera's height, `v`: its view direction, unit length
+   * - the axis `p + s·v` meets the ground where `h + s·v.y = 0`:
+   *
+   *       s = h / −v.y
+   *
+   * - `v` is unit → `s` is the distance itself, not just a parameter
+   * - looking level or up (`v.y ≥ 0`), or from on or below the ground → null
+   */
+  centerGroundDistance(): Meters | null {
+    const height = this.camera.position.y;
+    const down = -this.camera.getWorldDirection(this.viewDirection).y;
+    if (height <= 0 || down <= 0) return null;
+    return height / down;
+  }
+
+  /**
    * The point on the ground plane under a pixel.
    *
    * Null if the ray never meets the ground — impossible looking straight

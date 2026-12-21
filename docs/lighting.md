@@ -32,12 +32,10 @@
   - Markings are paint on the asphalt → lit with it.
   - The road is level ground → lit as facing straight up, whichever way its
     triangles wind.
-- Interface is unlit, drawn in its own colors → reads the same however the
-  light falls, in sun or in shade.
-  - Overlays (highlights, lanes, arrows) and the grid.
-  - Part-state tints (`docs/part-states.md`): laid over the lit road, not
-    lit with it.
-    - Lit, a selected road in a shadow would look like another state.
+- Interface is unlit, drawn in its own colors
+  - Overlays, grid, etc. unlit
+  - Part-state tints (`docs/part-states.md`): tint applied over the lit road, not light
+    applied to the tinted surface.
 
 ## Shadows
 

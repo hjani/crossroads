@@ -54,10 +54,7 @@ export class RoadSurface {
   private drawnStatesVersion = -1;
 
   constructor(private readonly partStates: PartStates) {
-    this.junctionMesh = new THREE.Mesh(
-      new SurfaceVertices().toGeometry(),
-      this.materials.forJunctions(),
-    );
+    this.junctionMesh = emptySurfaceMesh(this.materials.forJunctions());
     this.sceneObject.add(this.junctionMesh);
   }
 
@@ -160,7 +157,7 @@ export class RoadSurface {
     const material = this.materials.forRoadway(roadway.profile);
     let mesh = this.roadwayMeshes.get(material);
     if (mesh === undefined) {
-      mesh = new THREE.Mesh(new SurfaceVertices().toGeometry(), material);
+      mesh = emptySurfaceMesh(material);
       this.roadwayMeshes.set(material, mesh);
       this.sceneObject.add(mesh);
     }
@@ -225,6 +222,16 @@ function writeStates<Id>(
   for (const attribute of attributes) {
     attribute.needsUpdate = true;
   }
+}
+
+/** A mesh with no vertices yet, drawn in `material`. */
+function emptySurfaceMesh(
+  material: THREE.MeshLambertNodeMaterial,
+): SurfaceMesh {
+  const mesh = new THREE.Mesh(new SurfaceVertices().toGeometry(), material);
+  // Takes the cars' shadows. Flat on the ground → nothing for it to cast on.
+  mesh.receiveShadow = true;
+  return mesh;
 }
 
 function replaceGeometry(
