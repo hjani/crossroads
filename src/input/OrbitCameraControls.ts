@@ -27,9 +27,17 @@ const MIN_TILT: Radians = Math.PI / 12;
 /** How far a drag or a scroll turns or tilts the camera, per pixel. */
 const ORBIT_RADIANS_PER_PIXEL = 0.005;
 
-/** Zoom change per unit of wheel delta, applied exponentially. */
-const WHEEL_ZOOM_SENSITIVITY = 0.01;
+/**
+ * Zoom change per pixel of wheel delta, applied exponentially: 6% a notch.
+ */
+const WHEEL_ZOOM_SENSITIVITY = 0.0006;
 const PINCH_ZOOM_SENSITIVITY = 0.01;
+
+/**
+ * A line of wheel delta in pixels. Firefox's 6 lines a notch come out as
+ * Chromium's 100 pixels, near enough.
+ */
+const WHEEL_LINE_PIXELS: Pixels = 16;
 
 /** Wheel events smaller than this are assumed to come from a touchpad. */
 const MOUSE_WHEEL_MIN_DELTA: Pixels = 40;
@@ -266,7 +274,8 @@ export class OrbitCameraControls implements CameraControls {
     const sensitivity = event.ctrlKey
       ? PINCH_ZOOM_SENSITIVITY
       : WHEEL_ZOOM_SENSITIVITY;
-    this.zoomBy(Math.exp(-event.deltaY * sensitivity), screenPointOf(event));
+    const deltaY = wheelDeltaYPixels(event, this.domElement.clientHeight);
+    this.zoomBy(Math.exp(-deltaY * sensitivity), screenPointOf(event));
   };
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
@@ -399,4 +408,20 @@ function isTouchpadScroll(event: WheelEvent): boolean {
   if (event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL) return false;
   if (event.deltaX !== 0) return true;
   return Math.abs(event.deltaY) < MOUSE_WHEEL_MIN_DELTA;
+}
+
+/**
+ * `deltaY` in pixels, whatever unit the browser reports it in. A page that
+ * reads `deltaMode` first, as `isTouchpadScroll` does, gets lines from
+ * Firefox (6 a notch) and pixels from Chromium (100 a notch).
+ */
+function wheelDeltaYPixels(event: WheelEvent, pageHeight: Pixels): Pixels {
+  switch (event.deltaMode) {
+    case WheelEvent.DOM_DELTA_LINE:
+      return event.deltaY * WHEEL_LINE_PIXELS;
+    case WheelEvent.DOM_DELTA_PAGE:
+      return event.deltaY * pageHeight;
+    default:
+      return event.deltaY;
+  }
 }

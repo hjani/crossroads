@@ -64,6 +64,8 @@ turn and tilt on demand.
   keyboard pan.
 - Clamped to a minimum and maximum distance → the view can't be lost.
 - Each step is the same proportional change at any distance.
+- A wheel notch is the same step in every browser, whether it reports the
+  wheel in pixels or in lines.
 
 **Orbit**
 
