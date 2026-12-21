@@ -35,7 +35,8 @@ function road(network: RoadNetwork, length = 100): Path {
  * as long as the road ahead is long enough to brake on (`√(2b·L) ≥ a`).
  */
 const TYPE: VehicleType = {
-  length: 5,
+  frontOverhang: 1,
+  rearOverhang: 1,
   width: 2,
   cruiseSpeed: 100,
   acceleration: 10,

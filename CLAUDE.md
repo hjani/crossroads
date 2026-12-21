@@ -52,6 +52,8 @@ TypeScript 7 + Three.js + Vite, running in the browser.
   - `src/main.ts` — app entry point.
   - `scripts/` — Node scripts run by hand, outside the app (currently the
     documentation pictures).
+  - `public/` — static files, served as they are from the site root
+    (currently the car model and its texture).
 - Coordinate system: Y is up, so the XZ plane is the ground. World units are meters.
 - A number with a unit says so in its type (`src/core/units.ts`), not in a
   comment. Types only, no runtime cost: a plain `number` converts to a
@@ -121,7 +123,9 @@ sketch of an idea, with no code behind it, stays hand-drawn.
 - `npm test` — run the Vitest suite. Tests live next to the code as
   `*.test.ts`, and cover `src/core/` only: logic with exact expected
   answers and no Three.js in the way. Rendering and input are checked by
-  running the app.
+  running the app. On windows, run it from PowerShell, not Git Bash: Git Bash's
+  lowercase `d:/` makes Node load Vitest twice, and every file fails with
+  "Cannot read properties of undefined (reading 'config')".
 - No linter. `typescript-eslint@8` declares
   `peer typescript ">=4.8.4 <6.1.0"`, so it cannot install on TypeScript 7
   (tried 2026-08-30; `--force` and pinning were judged not worth it).

@@ -16,6 +16,7 @@ import { ToolManager } from "./input/ToolManager";
 import { LiveRoadLayoutView } from "./render/LiveRoadLayoutView";
 //import { NetworkView } from "./render/NetworkView";
 import { PartStates } from "./render/PartStates";
+import { loadCarModel } from "./render/carModel";
 import { TrafficView } from "./render/TrafficView";
 import { Viewport } from "./render/Viewport";
 //import { buildEuropeanTown } from "./samples/europeanTown";
@@ -77,7 +78,12 @@ clock.register(traffic);
 clock.register(
   new Spawning(network, laneGraph, traffic, CAR_COUNT, TRAFFIC_SEED),
 );
-const trafficView = new TrafficView(traffic);
+// Kenney's sports sedan, 1.4 times its size: the size `CAR` is measured at.
+const carModel = await loadCarModel({
+  url: `${import.meta.env.BASE_URL}models/kenney_car-kit/sedan-sports.glb`,
+  scale: 1.4,
+});
+const trafficView = new TrafficView(traffic, carModel);
 scene.add(trafficView.sceneObject);
 
 const viewSettings = new ViewSettings();

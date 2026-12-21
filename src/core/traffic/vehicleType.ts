@@ -5,8 +5,10 @@ import type { Meters, MetersPerSecond, MetersPerSecondSquared } from "../units";
  * drives. See `docs/vehicle.md`, Vehicle type.
  */
 export interface VehicleType {
-  /** Bumper to bumper; the body is centered between the axles. */
-  readonly length: Meters;
+  /** `o_f`: front axle to front bumper. */
+  readonly frontOverhang: Meters;
+  /** `o_r`: rear axle to rear bumper. */
+  readonly rearOverhang: Meters;
   readonly width: Meters;
   /** `L`: front axle to rear axle. */
   readonly wheelbase: Meters;
@@ -26,21 +28,14 @@ export interface VehicleType {
 }
 
 /**
- * `o`: from an axle to its bumper, the same at both ends, the body being
- * centered between the axles.
- */
-export function overhang({ length, wheelbase }: VehicleType): Meters {
-  return (length - wheelbase) / 2;
-}
-
-/**
  * A compact car's size and wheelbase, driven at a town's 50 km/h,
  * comfortable rather than sporty; full braking as on dry asphalt.
  */
 export const CAR: VehicleType = {
-  length: 4.5,
-  width: 1.8,
-  wheelbase: 2.7,
+  frontOverhang: 0.826,
+  rearOverhang: 0.896,
+  width: 1.82,
+  wheelbase: 1.848,
   cruiseSpeed: 14,
   acceleration: 3,
   deceleration: 4,

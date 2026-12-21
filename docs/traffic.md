@@ -154,11 +154,15 @@
 
 ## Drawing
 
-- A box per car: its body (`docs/vehicle.md`, Vehicle type), on the
-  ground, the long side along its heading.
-- A color of its own, not a part state (`docs/part-states.md`): a car is not
-  a part of the layout.
-- All cars in one draw call (instanced), refilled every frame.
+- A car model (`public/models/`) per car, on the ground, along its heading.
+  - Placed by its axles: the model's wheels on the car's.
+  - Model is scaled with a constant factor to the actual size.
+- The model's own texture, unlit.
+- Front wheels turned by `δ` about their pivot (`docs/vehicle.md`,
+  Steering).
+- One instanced mesh for the body, rear wheels included, and one per front
+  wheel: all cars in three draw calls, refilled every frame.
+- Loaded before the app starts → never drawn half-loaded.
 
 ## Relationship to other modules
 

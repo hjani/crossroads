@@ -420,6 +420,8 @@ The scene seen from any angle, in perspective, lit and shadowed.
 - [x] new camera system: an orbital perspective camera instead of the
       orthographic one, and the tools updated to work with it
 - [ ] 3D models, for the cars for now (instanced boxes today)
+  - [ ] the model drawn instead of the box: Kenney's sedan-sports
+  - [ ] front wheels steer
 - [ ] lighting
 - [ ] shadows
 

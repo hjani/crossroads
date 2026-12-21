@@ -10,7 +10,7 @@ import {
   type Path,
   type PathProgress,
 } from "./path";
-import { CAR, overhang, type VehicleType } from "./vehicleType";
+import { CAR, type VehicleType } from "./vehicleType";
 
 /**
  * A car driving a path: from rest, as fast as its speed profile allows, its
@@ -71,22 +71,22 @@ export class Vehicle {
   }
 
   /**
-   * Its front bumper, in meters along its path from the path's start: `o`
+   * Its front bumper, in meters along its path from the path's start: `o_f`
    * ahead of the front axle.
    */
   get frontAlongPath(): Meters {
-    return distanceAlong(this.path, this.progress) + overhang(this.type);
+    return distanceAlong(this.path, this.progress) + this.type.frontOverhang;
   }
 
   /**
-   * Its rear bumper, in meters along its path from the path's start: `L + o`
-   * behind the front axle. Negative while behind the path's start.
+   * Its rear bumper, in meters along its path from the path's start:
+   * `L + o_r` behind the front axle. Negative while behind the path's start.
    */
   get rearAlongPath(): Meters {
     return (
       distanceAlong(this.path, this.progress) -
       this.type.wheelbase -
-      overhang(this.type)
+      this.type.rearOverhang
     );
   }
 

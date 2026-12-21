@@ -34,7 +34,8 @@ function pathOfLines(...lines: PrimitiveLine[]): Path {
  * a circle of radius 5 the rear axle settles on `√(5² − 3²)` = 4.
  */
 const TYPE: VehicleType = {
-  length: 5,
+  frontOverhang: 1,
+  rearOverhang: 1,
   width: 2,
   cruiseSpeed: 10,
   acceleration: 1,
@@ -193,6 +194,22 @@ describe("Vehicle", () => {
 
     expectAt(car.frontAxle, 6, 0);
     expectAt(car.rearAxle, 3, 0);
+  });
+
+  it("puts each bumper its own overhang past its axle", () => {
+    const car = new Vehicle(long, {
+      ...TYPE,
+      frontOverhang: 0.5,
+      rearOverhang: 1.5,
+    });
+
+    car.step(1);
+    car.step(1);
+    car.step(1);
+
+    // The front axle at 6, the rear at 3.
+    expect(car.frontAlongPath).toBeCloseTo(6.5);
+    expect(car.rearAlongPath).toBeCloseTo(1.5);
   });
 
   it("cuts inside on an arc: the rear settles on radius √(R² − L²)", () => {

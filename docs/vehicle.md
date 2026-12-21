@@ -9,12 +9,15 @@
 
 ## Vehicle type
 
-- Shared by every car of its kind; one for now, a compact car.
+- Shared by every car of its kind; one for now, sized after the model it
+  is drawn with (`docs/traffic.md`, Drawing).
 - Body:
   - `L` = wheelbase, front axle to rear axle.
-  - Length and width, centered between the axles.
-    - → `o = (length − L)/2` overhang at each end, axle to bumper.
-  - No height: core is the ground plane; the view picks one.
+  - `o_f` = front overhang, front axle to front bumper.
+  - `o_r` = rear overhang, rear axle to rear bumper.
+    - → length `o_r + L + o_f`.
+  - Width.
+  - No height: core is the ground plane; the model has one.
 - Driving (`docs/driving.md`):
   - `v0` = cruising speed.
   - `a` = acceleration while speeding up.
@@ -32,7 +35,7 @@
 - Front axle: not kept, worked out from the progress as the point on its
   line there → it can never leave the path.
 - Rear axle and heading: as the car turns (Turning).
-- Its body along the path: from `o` ahead of the front axle to `L + o`
+- Its body along the path: from `o_f` ahead of the front axle to `L + o_r`
   behind it.
   - Along the path, though the rear cuts inside curves: close enough to
     queue by (`docs/traffic.md`, Queues).
@@ -43,7 +46,7 @@
 
 ## Turning
 
-![A car driving a half circle of radius R = 10 around a center O, seen at five places. The front axle stays on the path; the rear axle, L = 6 behind, cuts inside onto a dashed circle of radius √(R² − L²) = 8, and comes back onto the path on the straight after. On the half circle, the triangle O, rear, front, with a right angle at the rear](images/turning.svg)
+![A car driving a half circle of radius R = 10 around a center O, seen at five places. The front axle stays on the path; the rear axle, L = 6 behind, cuts inside onto a dashed circle of radius √(R² − L²) = 8, and comes back onto the path on the straight after. On the half circle, the triangle O, rear, front, with a right angle at the rear. Beside it, a close-up of that car: its front wheels turned along the path, the angle δ between the body and the path's direction at the front axle, and the same δ at O](images/turning.svg)
 
 - Bicycle model: a car is two axles `L` apart, each pair of wheels as one.
 - Front axle: on the path, at the car's progress → the path steers it.
@@ -69,6 +72,17 @@
   (`docs/driving.md`, Speed profile).
   - The rear runs a tighter circle, slower → less sideways acceleration
     than the front's `a_lat`.
+
+## Steering
+
+- `δ` = the front wheels' angle: from the heading to the path's direction
+  at the front axle, positive to the right.
+  - The front axle moves along the path → its wheels point that way.
+- On an arc of radius `R`: `sin δ = L/R` (Turning's picture, right panel).
+- Paths are tangent-continuous (`docs/lanes.md`) → `δ` changes smoothly,
+  growing as the front enters a curve.
+- Both front wheels at `δ`: no Ackermann (the inner wheel turning more).
+- Drawn only: nothing in core reads it.
 
 ## Relationship to other modules
 

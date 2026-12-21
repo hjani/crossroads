@@ -33,7 +33,8 @@ function pathOfLines(...lines: PrimitiveLine[]): Path {
  * before a place allowing `x` the speed is `√(x² + 4d)`.
  */
 const TYPE: VehicleType = {
-  length: 5,
+  frontOverhang: 1,
+  rearOverhang: 1,
   width: 2,
   cruiseSpeed: 10,
   acceleration: 1,
