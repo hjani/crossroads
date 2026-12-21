@@ -422,8 +422,10 @@ The scene seen from any angle, in perspective, lit and shadowed.
 - [x] 3D models, for the cars for now (instanced boxes today)
   - [x] the model drawn instead of the box: Kenney's sedan-sports
   - [x] front wheels steer
-- [ ] lighting
+- [x] lighting: a sun and a sky light (`docs/lighting.md`); the cars lit by
+      their model's own material, the road still unlit
 - [ ] shadows
+- [ ] skybox
 
 ## Backlog
 

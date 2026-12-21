@@ -13,6 +13,7 @@ import { SectionSettings } from "./input/SectionSettings";
 import { SmartArcTool } from "./input/SmartArcTool";
 import { StraightSectionTool } from "./input/StraightSectionTool";
 import { ToolManager } from "./input/ToolManager";
+import { Lighting } from "./render/Lighting";
 import { LiveRoadLayoutView } from "./render/LiveRoadLayoutView";
 //import { NetworkView } from "./render/NetworkView";
 import { PartStates } from "./render/PartStates";
@@ -39,6 +40,8 @@ function handleResize() {
 }
 window.addEventListener("resize", handleResize);
 handleResize();
+
+scene.add(new Lighting().sceneObject);
 
 const controls = new OrbitCameraControls(viewport, renderer.domElement, window);
 

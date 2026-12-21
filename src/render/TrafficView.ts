@@ -6,7 +6,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 type PartMesh = THREE.InstancedMesh<
   THREE.BufferGeometry,
-  THREE.MeshBasicMaterial
+  THREE.MeshStandardMaterial
 >;
 
 /**

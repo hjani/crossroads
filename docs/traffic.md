@@ -157,7 +157,7 @@
 - A car model (`public/models/`) per car, on the ground, along its heading.
   - Placed by its axles: the model's wheels on the car's.
   - Model is scaled with a constant factor to the actual size.
-- The model's own texture, unlit.
+- The model's own material, lit by the scene's lights (`docs/lighting.md`).
 - Front wheels turned by `δ` about their pivot (`docs/vehicle.md`,
   Steering).
 - One instanced mesh for the body, rear wheels included, and one per front

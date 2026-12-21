@@ -31,7 +31,7 @@ export class CarModel {
   constructor(
     readonly body: THREE.BufferGeometry,
     readonly frontWheels: readonly CarWheel[],
-    readonly material: THREE.MeshBasicMaterial,
+    readonly material: THREE.MeshStandardMaterial,
   ) {}
 
   /** Releases the GPU buffers and the texture. Unusable after. */
@@ -45,7 +45,7 @@ export class CarModel {
 
 /**
  * Loads `spec`'s model. Throws if a front wheel is missing, or if the model
- * has more than one material. Drawn unlit: its texture as it is.
+ * has more than one material.
  */
 export async function loadCarModel(spec: CarModelSpec): Promise<CarModel> {
   const { scene } = await new GLTFLoader().loadAsync(spec.url);
@@ -76,22 +76,18 @@ export async function loadCarModel(spec: CarModelSpec): Promise<CarModel> {
   });
 
   const meshes = meshesUnder(scene);
-  const source = meshes[0].material;
+  const material = meshes[0].material;
   if (
-    !(source instanceof THREE.MeshStandardMaterial) ||
-    meshes.some((mesh) => mesh.material !== source)
+    !(material instanceof THREE.MeshStandardMaterial) ||
+    meshes.some((mesh) => mesh.material !== material)
   ) {
     throw new Error(`Car model ${spec.url} should have one material`);
   }
-  const material = new THREE.MeshBasicMaterial({
-    map: source.map,
-    side: source.side,
-  });
-  // The loaded ones are copied; the texture is now `material`'s.
+  // The loaded geometries are copied into the merged ones; the material is
+  // kept as it is.
   for (const mesh of meshes) {
     mesh.geometry.dispose();
   }
-  source.dispose();
 
   return new CarModel(body, frontWheels, material);
 }
