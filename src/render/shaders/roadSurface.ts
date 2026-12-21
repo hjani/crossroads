@@ -2,6 +2,7 @@ import * as THREE from "three/webgpu";
 import {
   abs,
   attribute,
+  cameraViewMatrix,
   color,
   float,
   fract,
@@ -9,10 +10,14 @@ import {
   max,
   min,
   mix,
+  output,
   select,
   smoothstep,
+  transformNormalByViewMatrix,
   uniformArray,
   varying,
+  vec3,
+  vec4,
 } from "three/tsl";
 import {
   EDGE_LINE_INNER_METERS,
@@ -30,13 +35,14 @@ const BAR_HALF = 0.25;
 const MARKING_COLOR = 0xffffff;
 
 /**
- * Unlit asphalt, with the markings drawn on it and each part's tint
- * (`docs/road-markings.md`, `docs/part-states.md`). The lane marks are
- * `laneMarks`'s; edge lines and crossings are every layout's.
+ * Lit asphalt, with the markings painted on it, and each part's tint laid
+ * over the lit result (`docs/lighting.md`, `docs/road-markings.md`,
+ * `docs/part-states.md`). The lane marks are `laneMarks`'s; edge lines and
+ * crossings are every layout's.
  */
 export function makeRoadSurfaceMaterial(
   laneMarks: LaneMarks,
-): THREE.MeshBasicNodeMaterial {
+): THREE.MeshLambertNodeMaterial {
   const halfWidth = attribute("halfWidth", "float");
   // Signed distance from the centerline, in meters. Worked out per vertex:
   // the product of two interpolated values isn't the interpolated product.
@@ -97,11 +103,24 @@ export function makeRoadSurfaceMaterial(
   // No state → no tint.
   const tint = select(state.equal(PART_STATE.NONE), 0, HIGHLIGHT_OPACITY);
 
-  const material = new THREE.MeshBasicNodeMaterial({
+  const material = new THREE.MeshLambertNodeMaterial({
     // Seen only from above, so which way a triangle winds doesn't matter.
     side: THREE.DoubleSide,
   });
-  material.colorNode = mix(surface, stateColors.element(state), tint);
+  material.colorNode = surface;
+  // Level ground faces straight up. Given here rather than per vertex: a
+  // vertex normal is flipped on a triangle seen from behind, and the winding
+  // is not kept consistent.
+  material.normalNode = transformNormalByViewMatrix(
+    vec3(0, 1, 0),
+    cameraViewMatrix,
+  );
+  // The tint is interface: mixed into the lit color, so it reads the same in
+  // sun and in shade.
+  material.outputNode = vec4(
+    mix(output.rgb, stateColors.element(state), tint),
+    output.a,
+  );
   // Not drawn where false.
   material.maskNode = state.notEqual(PART_STATE.HIDDEN);
   return material;

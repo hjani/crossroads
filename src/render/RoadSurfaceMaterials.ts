@@ -18,7 +18,7 @@ export class RoadSurfaceMaterials {
   private readonly unmarked = makeRoadSurfaceMaterial(NO_LANE_MARKS);
 
   /** What a roadway with this profile is drawn in. */
-  forRoadway(profile: RoadProfile): THREE.MeshBasicNodeMaterial {
+  forRoadway(profile: RoadProfile): THREE.MeshLambertNodeMaterial {
     switch (profile.lanesPerDirection) {
       case 1:
         return this.oneLane;
@@ -30,7 +30,7 @@ export class RoadSurfaceMaterials {
   }
 
   /** What every junction is drawn in: no lane marks. */
-  forJunctions(): THREE.MeshBasicNodeMaterial {
+  forJunctions(): THREE.MeshLambertNodeMaterial {
     return this.unmarked;
   }
 

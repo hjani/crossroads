@@ -17,7 +17,7 @@ import { tessellateJunction, tessellateRoadway } from "./tessellate";
 
 type SurfaceMesh = THREE.Mesh<
   THREE.BufferGeometry,
-  THREE.MeshBasicNodeMaterial
+  THREE.MeshLambertNodeMaterial
 >;
 
 /** Distance from an end without a crossing: far past any crossing. */
@@ -44,7 +44,7 @@ export class RoadSurface {
   private readonly materials = new RoadSurfaceMaterials();
   /** Made the first time a roadway needs one, kept after, empty or not. */
   private readonly roadwayMeshes = new Map<
-    THREE.MeshBasicNodeMaterial,
+    THREE.MeshLambertNodeMaterial,
     SurfaceMesh
   >();
   private readonly junctionMesh: SurfaceMesh;
