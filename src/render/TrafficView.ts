@@ -12,9 +12,9 @@ type PartMesh = THREE.InstancedMesh<
 /**
  * Draws the cars (`docs/traffic.md`, Drawing): the car model per car,
  * standing on the ground along its heading, placed by its origin, which
- * the model has midway between its axles. One mesh for the body and one per
- * front wheel, each drawn once per car (instanced), written again every
- * frame.
+ * the model has midway between its axles, its front wheels turned by its
+ * steering angle. One mesh for the body and one per front wheel, each drawn
+ * once per car (instanced), written again every frame.
  */
 export class TrafficView {
   /** Add this to the scene once; the view keeps its contents up to date. */
@@ -30,6 +30,7 @@ export class TrafficView {
 
   // Reused every frame, so writing the cars allocates nothing.
   private readonly modelToWorld = new THREE.Matrix4();
+  private readonly steer = new THREE.Matrix4();
   private readonly wheelToWorld = new THREE.Matrix4();
   private readonly forward = new THREE.Vector3();
   private readonly left = new THREE.Vector3();
@@ -66,11 +67,13 @@ export class TrafficView {
         .makeBasis(this.left, UP, this.forward)
         .setPosition((f.x + r.x) / 2, 0, (f.z + r.z) / 2);
       body.setMatrixAt(i, this.modelToWorld);
+      // Turned about the pivot's vertical. Negated: `δ` is positive to the
+      // right, a positive turn about +y goes from +z (ahead) toward +x (left).
+      this.steer.makeRotationY(-car.steeringAngle);
       wheels.forEach((mesh, w) => {
-        this.wheelToWorld.multiplyMatrices(
-          this.modelToWorld,
-          this.wheelToModel[w],
-        );
+        this.wheelToWorld
+          .multiplyMatrices(this.modelToWorld, this.wheelToModel[w])
+          .multiply(this.steer);
         mesh.setMatrixAt(i, this.wheelToWorld);
       });
     });

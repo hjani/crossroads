@@ -1,5 +1,5 @@
-import { unitDirection, type Vec2 } from "../geometry/point";
-import type { Meters, MetersPerSecond, Seconds } from "../units";
+import { turnAngle, unitDirection, type Vec2 } from "../geometry/point";
+import type { Meters, MetersPerSecond, Radians, Seconds } from "../units";
 import { followSpeed, SpeedProfile } from "./driving";
 import {
   advanceAlong,
@@ -187,6 +187,27 @@ export class Vehicle {
   /** Which way it faces, from the rear axle to the front, as a unit vector. */
   get heading(): Vec2 {
     return unitDirection(this.rear, this.frontAxle);
+  }
+
+  /**
+   * The front wheels' angle `δ`: from its heading to its path's direction at
+   * the front axle, positive to the right. See `docs/vehicle.md`, Steering.
+   *
+   * `h` the heading, `t` the path's direction at the front axle:
+   *
+   * - the front axle moves along the path → its wheels point along `t`
+   * - the angle from `h` to `t`:
+   *
+   *       δ = turnAngle(h, t)
+   *
+   * What follows:
+   * - on a straight, the rear on it behind the front: `t = h` → `δ = 0`
+   * - settled on an arc of radius `R`: `sin δ = L/R` (`docs/vehicle.md`,
+   *   Turning's picture, right panel)
+   * - drawn only: nothing in core reads it
+   */
+  get steeringAngle(): Radians {
+    return turnAngle(this.heading, directionOnPath(this.path, this.progress));
   }
 }
 

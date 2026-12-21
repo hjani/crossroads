@@ -57,6 +57,13 @@ const corner = pathOfLines(
   straight(vec(100, 0), vec(100, 50)),
 );
 
+// A full circle of radius 5 around the origin, as two half circles, leaving
+// (5, 0) toward +z: the center on its right.
+const circle = pathOfLines(
+  arc(vec(5, 0), vec(-5, 0), vec(0, 5)),
+  arc(vec(-5, 0), vec(5, 0), vec(0, -5)),
+);
+
 describe("Vehicle", () => {
   it("starts at rest, and speeds up by a·Δt each step", () => {
     const car = new Vehicle(long, TYPE);
@@ -213,15 +220,7 @@ describe("Vehicle", () => {
   });
 
   it("cuts inside on an arc: the rear settles on radius √(R² − L²)", () => {
-    // A full circle of radius 5 around the origin, as two half circles,
-    // leaving (5, 0) toward +z.
-    const car = new Vehicle(
-      pathOfLines(
-        arc(vec(5, 0), vec(-5, 0), vec(0, 5)),
-        arc(vec(-5, 0), vec(5, 0), vec(0, -5)),
-      ),
-      TYPE,
-    );
+    const car = new Vehicle(circle, TYPE);
 
     for (let i = 0; i < 100_000 && !car.arrived; i++) {
       car.step(DT);
@@ -231,6 +230,26 @@ describe("Vehicle", () => {
     expect(distance(car.rearAxle, vec(0, 0))).toBeCloseTo(4, 1);
     // The body is tangent to the rear's circle.
     expect(dot(car.heading, car.rearAxle)).toBeCloseTo(0, 1);
+  });
+
+  it("steers right by asin(L/R) on an arc turning right", () => {
+    const car = new Vehicle(circle, TYPE);
+
+    for (let i = 0; i < 100_000 && !car.arrived; i++) {
+      car.step(DT);
+    }
+
+    // L = 3, R = 5: the 3-4-5 triangle, sin δ = 3/5.
+    expect(car.steeringAngle).toBeCloseTo(Math.asin(3 / 5), 2);
+  });
+
+  it("doesn't steer on a straight", () => {
+    const car = new Vehicle(long, TYPE);
+
+    car.step(1);
+    car.step(1);
+
+    expect(car.steeringAngle).toBeCloseTo(0);
   });
 
   it("swings round onto the next line, rather than snapping to it", () => {
