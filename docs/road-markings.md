@@ -213,8 +213,9 @@ interpolated across each triangle.
   meters → `fwidth(u)` still measures a pixel.
 - Fill: `side = 0`, `halfWidth = d₀` → `halfWidth − |u| = d₀` everywhere →
   no line.
-  - `u` constant → `fwidth(u) = 0`: the shader's `ramp` divides by zero, as
-    it already does for `k`, and comes out right.
+  - `u` constant → `fwidth(u) = 0`, as `fwidth(k)` on every junction →
+    `ramp` takes a pixel as at least `10⁻⁶` wide → a sharp step.
+    - Not divided by 0: WGSL leaves `x / 0` undefined.
 
 ## Zoom
 

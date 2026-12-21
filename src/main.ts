@@ -1,4 +1,4 @@
-import * as THREE from "three";
+import * as THREE from "three/webgpu";
 import { LaneGraph } from "./core/lanes/LaneGraph";
 import { RoadLayout } from "./core/layout/RoadLayout";
 import { RoadNetwork } from "./core/network/RoadNetwork";
@@ -28,7 +28,10 @@ import { ToolPalette } from "./ui/ToolPalette";
 import { ViewSettings } from "./ui/ViewSettings";
 import { ViewSettingsPanel } from "./ui/ViewSettingsPanel";
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+// Falls back to WebGL 2 where the browser has no WebGPU.
+const renderer = new THREE.WebGPURenderer({ antialias: true });
+// Draws nothing until the GPU device is ready.
+await renderer.init();
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();

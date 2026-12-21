@@ -4,7 +4,7 @@ import type { SectionId } from "../core/network/types";
 import { HIGHLIGHT_OPACITY } from "./colors";
 import { LAYER } from "./layers";
 import { PART_STATE, type PartStates, type SetPartState } from "./PartStates";
-import { STATE_TINTS } from "./RoadSurfaceMaterials";
+import { STATE_TINTS } from "./stateTints";
 import { arrowShape, type ArrowShape } from "./turnArrowShapes";
 
 /** White, as the surface shader's markings. */

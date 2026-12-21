@@ -1,9 +1,10 @@
-import * as THREE from "three";
+import * as THREE from "three/webgpu";
 import type { Vec2 } from "../core/geometry/point";
 import type { Junction } from "../core/layout/junction";
 import {
   BAR_PERIOD_METERS,
   DASH_PERIOD_METERS,
+  EDGE_LINE_INNER_METERS,
   fittedPeriodOf,
 } from "../core/layout/markings";
 import { CROSSING_DEPTH_METERS, type Roadway } from "../core/layout/roadway";
@@ -14,13 +15,10 @@ import { PART_STATE, type PartState, type PartStates } from "./PartStates";
 import { RoadSurfaceMaterials } from "./RoadSurfaceMaterials";
 import { tessellateJunction, tessellateRoadway } from "./tessellate";
 
-type SurfaceMesh = THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
-
-/**
- * How far in from the curb the edge line's inner edge is. Must match
- * `EDGE_INSET + LINE_WIDTH` in `roadSurface.frag.glsl`.
- */
-const EDGE_LINE_INNER_METERS: Meters = 0.3;
+type SurfaceMesh = THREE.Mesh<
+  THREE.BufferGeometry,
+  THREE.MeshBasicNodeMaterial
+>;
 
 /** Distance from an end without a crossing: far past any crossing. */
 const FAR_METERS: Meters = 1e6;
@@ -45,7 +43,10 @@ export class RoadSurface {
 
   private readonly materials = new RoadSurfaceMaterials();
   /** Made the first time a roadway needs one, kept after, empty or not. */
-  private readonly roadwayMeshes = new Map<THREE.ShaderMaterial, SurfaceMesh>();
+  private readonly roadwayMeshes = new Map<
+    THREE.MeshBasicNodeMaterial,
+    SurfaceMesh
+  >();
   private readonly junctionMesh: SurfaceMesh;
   /** Where each part's vertices are, from the last `setParts`. */
   private roadwayRanges = new Map<SectionId, VertexRange>();

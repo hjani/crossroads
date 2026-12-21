@@ -2,7 +2,10 @@ import type { Vec2 } from "../../src/core/geometry/point";
 import {
   BAR_PERIOD_METERS,
   DASH_PERIOD_METERS,
+  EDGE_LINE_INNER_METERS,
+  EDGE_LINE_INSET_METERS,
   fittedPeriodOf,
+  MARKING_LINE_WIDTH_METERS,
 } from "../../src/core/layout/markings";
 import { CROSSING_DEPTH_METERS } from "../../src/core/layout/roadway";
 import { JUNCTION } from "./layoutParts";
@@ -22,10 +25,6 @@ import {
  * by the project's own fitted pattern.
  */
 
-/** roadSurface.frag.glsl: `EDGE_INSET` and `LINE_WIDTH`, in meters. */
-const EDGE_INSET = 0.2;
-const LINE_WIDTH = 0.1;
-
 const ASPHALT = "#66655f";
 const GRASS = "#dde6d2";
 const PAINT = "#ffffff";
@@ -34,7 +33,7 @@ const LENGTH = 22;
 
 export function roadMarkings(): string {
   const half = WIDTH / 2;
-  const inner = EDGE_INSET + LINE_WIDTH;
+  const inner = EDGE_LINE_INNER_METERS;
   const rect = (x0: number, x1: number, z0: number, z1: number) =>
     polygon(
       [
@@ -55,8 +54,8 @@ export function roadMarkings(): string {
     dashes += rect(
       start + dashPeriod / 3,
       start + (2 * dashPeriod) / 3,
-      -LINE_WIDTH / 2,
-      LINE_WIDTH / 2,
+      -MARKING_LINE_WIDTH_METERS / 2,
+      MARKING_LINE_WIDTH_METERS / 2,
     );
   }
 
@@ -80,8 +79,8 @@ export function roadMarkings(): string {
     `<g fill="${ASPHALT}">${rect(-2, LENGTH, -half, half)}</g>` +
     `<g fill="${JUNCTION}">${rect(LENGTH, LENGTH + 8, -half, half)}</g>` +
     paint(
-      rect(-2, LENGTH, half - inner, half - EDGE_INSET) +
-        rect(-2, LENGTH, -half + EDGE_INSET, -half + inner) +
+      rect(-2, LENGTH, half - inner, half - EDGE_LINE_INSET_METERS) +
+        rect(-2, LENGTH, -half + EDGE_LINE_INSET_METERS, -half + inner) +
         dashes +
         bars,
     );
@@ -118,12 +117,12 @@ export function roadMarkings(): string {
     road +
     dimension(
       { x: LENGTH - 1.9, z: half },
-      { x: LENGTH - 1.9, z: half - EDGE_INSET },
+      { x: LENGTH - 1.9, z: half - EDGE_LINE_INSET_METERS },
       "e",
       0.12,
     ) +
     dimension(
-      { x: LENGTH - 1.9, z: half - EDGE_INSET },
+      { x: LENGTH - 1.9, z: half - EDGE_LINE_INSET_METERS },
       { x: LENGTH - 1.9, z: half - inner },
       "ℓ",
       0.12,

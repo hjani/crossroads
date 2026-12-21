@@ -3,6 +3,7 @@ import { LANE_WIDTH_METERS } from "../../src/core/lanes/lane";
 import type { Turns } from "../../src/core/lanes/turnArrows";
 import {
   DASH_PERIOD_METERS,
+  MARKING_LINE_WIDTH_METERS,
   TURN_ARROW_LENGTH_METERS,
 } from "../../src/core/layout/markings";
 import { arrowShape } from "../../src/render/turnArrowShapes";
@@ -12,9 +13,6 @@ import { dimension, HIGHLIGHT, MUTED, panel, picture, polygon } from "./svg";
  * docs/road-markings.md: turn arrow shapes, each in a lane, drawn from the
  * outlines the app draws them with.
  */
-
-/** roadSurface.frag.glsl: `LINE_WIDTH`, in meters. */
-const LINE_WIDTH = 0.1;
 
 const ASPHALT = "#66655f";
 const PAINT = "#ffffff";
@@ -85,7 +83,12 @@ function lane(turns: Turns): string {
   const bottom = -TURN_ARROW_LENGTH_METERS - 0.5;
   const dash = DASH_PERIOD_METERS / 3;
   const mark = (x: number) =>
-    rect(x - LINE_WIDTH / 2, x + LINE_WIDTH / 2, bottom, bottom + dash);
+    rect(
+      x - MARKING_LINE_WIDTH_METERS / 2,
+      x + MARKING_LINE_WIDTH_METERS / 2,
+      bottom,
+      bottom + dash,
+    );
   const arrow = arrowShape(turns)
     .map((outline) => polygon(outline.map(onGround), ""))
     .join("");

@@ -7,7 +7,8 @@ design notes.
 
 ## Tech stack
 
-TypeScript 7 + Three.js + Vite, running in the browser.
+TypeScript 7 + Three.js (`WebGPURenderer`, shaders in TSL) + Vite, running
+in the browser.
 
 ## Conventions
 
@@ -20,6 +21,9 @@ TypeScript 7 + Three.js + Vite, running in the browser.
 - Namespace-import Three.js as `THREE` (`import * as THREE from "three"`),
   matching the library's own convention — not a general project rule, just
   matches how all Three.js docs/examples name it.
+  - From `three/webgpu` in a file that uses a WebGPU-only class (the
+    renderer, node materials), `three` elsewhere. Both share one core
+    build → mixing them is safe. TSL functions come from `three/tsl`.
 - Directory layout:
   - `src/core/` — pure logic, no Three.js/rendering dependency. The following
     layers, each importing only the ones before it:

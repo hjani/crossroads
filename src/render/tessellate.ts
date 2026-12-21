@@ -124,8 +124,8 @@ export interface JunctionVertex {
 
 /**
  * How far in from a junction's outline its strip reaches. Past the edge
- * line's inner side, `EDGE_INSET + LINE_WIDTH` in roadSurface.frag.glsl,
- * with room for a pixel of the line's smoothing.
+ * line's inner side, `EDGE_LINE_INNER_METERS`, with room for a pixel of the
+ * line's smoothing.
  */
 const STRIP_DEPTH_METERS: Meters = 0.5;
 
