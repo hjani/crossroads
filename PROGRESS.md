@@ -428,7 +428,7 @@ The scene seen from any angle, in perspective, lit and shadowed.
 - [x] shadows
 - [x] terrain: a flat 16 km square, lit and taking the cars' shadows
       (`docs/terrain.md`)
-- [ ] camera kept over the terrain
+- [x] camera kept over the terrain
 - [ ] skybox
 
 ## Backlog

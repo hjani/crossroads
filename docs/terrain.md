@@ -22,3 +22,5 @@
 - Its size: `src/core/terrain/`, the layer above `geometry/`. Knows
   nothing of the network.
 - Drawn by `src/render/`, added to the scene by `main.ts`.
+- Keeps the camera over it: `main.ts` gives the controls the terrain's
+  clamp (`docs/camera-controls.md`).

@@ -3,6 +3,7 @@ import { LaneGraph } from "./core/lanes/LaneGraph";
 import { RoadLayout } from "./core/layout/RoadLayout";
 import { RoadNetwork } from "./core/network/RoadNetwork";
 import { SimulationClock } from "./core/simulation/SimulationClock";
+import { clampToTerrain } from "./core/terrain/extent";
 import { Spawning } from "./core/traffic/Spawning";
 import { Traffic } from "./core/traffic/Traffic";
 import { ArcSectionTool } from "./input/ArcSectionTool";
@@ -50,7 +51,12 @@ handleResize();
 scene.add(new Lighting(viewport).sceneObject);
 scene.add(new TerrainView().sceneObject);
 
-const controls = new OrbitCameraControls(viewport, renderer.domElement, window);
+const controls = new OrbitCameraControls(
+  viewport,
+  renderer.domElement,
+  window,
+  clampToTerrain,
+);
 
 const grid = new THREE.GridHelper(1000, 20);
 scene.add(grid);

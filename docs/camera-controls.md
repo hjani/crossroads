@@ -33,6 +33,10 @@
   - the horizon can show → a pixel may be over no ground; a gesture that
     needs a ground point there does nothing
 - Heading: any; it wraps around.
+- Pivot: on the terrain (`docs/terrain.md`) → the view can't be lost off
+  the map.
+  - Which points are allowed is given to the controls → they know nothing
+    of the terrain.
 
 ## Behavior
 
@@ -44,6 +48,8 @@ turn and tilt on demand.
 - Moves the pivot over the ground; distance, heading and tilt stay.
 - The point grabbed stays under the cursor for the whole drag, at any zoom,
   heading and tilt.
+  - Except at the terrain's edge: the pivot stops there, and the view with
+    it. A zoom about the cursor stops the same way.
 - Mouse: right-drag.
 - Touchpad: two-finger scroll.
 - Keyboard: arrow keys and WASD, along the screen's directions: up moves

@@ -117,11 +117,14 @@ export class OrbitCameraControls implements CameraControls {
   /**
    * Pointer input is taken from `domElement`, keyboard input and focus
    * loss from `window` — keys are not aimed at any particular element.
+   * `clampPivot` keeps the pivot where it may be: the allowed point nearest
+   * the one given.
    */
   constructor(
     private readonly viewport: Viewport,
     private readonly domElement: HTMLElement,
     private readonly window: Window,
+    private readonly clampPivot: (point: Vec2) => Vec2,
   ) {
     this.placeCamera();
     this.viewport.notifyViewChanged();
@@ -327,16 +330,19 @@ export class OrbitCameraControls implements CameraControls {
    * pixel's ray by `v`, and its ground point with it. With `u` under
    * `screen` now, moving by `ground − u` puts `ground` there.
    *
+   * Short of that where `clampPivot` stops the pivot: at the edge, `ground`
+   * stays off `screen`.
+   *
    * The move alone, without announcing it: a zoom moves the pivot as part of
    * anchoring, and the two are one change to the view, not two.
    */
   private bringGroundUnder(ground: Vec2, screen: ScreenPoint): void {
     const under = this.viewport.screenToGround(screen);
     if (under === null) return;
-    this.pivot = {
+    this.pivot = this.clampPivot({
       x: this.pivot.x + ground.x - under.x,
       z: this.pivot.z + ground.z - under.z,
-    };
+    });
     this.placeCamera();
   }
 
