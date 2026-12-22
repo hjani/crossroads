@@ -426,6 +426,9 @@ The scene seen from any angle, in perspective, lit and shadowed.
       their model's own material, the road still unlit
 - [x] switch from WebGLRenderer to WebGPURenderer
 - [x] shadows
+- [x] terrain: a flat 16 km square, lit and taking the cars' shadows
+      (`docs/terrain.md`)
+- [ ] camera kept over the terrain
 - [ ] skybox
 
 ## Backlog

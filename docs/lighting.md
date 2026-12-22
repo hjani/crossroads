@@ -27,11 +27,7 @@
 
 ## What is lit
 
-- The world is lit: cars, and the road surface with its markings.
-  - The road surface: the live one and a plan's alike.
-  - Markings are paint on the asphalt → lit with it.
-  - The road is level ground → lit as facing straight up, whichever way its
-    triangles wind.
+- The world is lit: terrain, roads, objects, props etc.
 - Interface is unlit, drawn in its own colors
   - Overlays, grid, etc. unlit
   - Part-state tints (`docs/part-states.md`): tint applied over the lit road, not light
@@ -45,8 +41,7 @@
   sky alone: darker and bluer, alike on the road and on a car's side.
 - Who casts and receives:
   - Cars: both → on the road, on each other, on themselves.
-  - Road surface: receives only.
-    - Flat on the ground → nothing for it to shade.
+  - Road surface and terrain: receive only.
   - Interface: neither.
 - Sharp near the camera, coarser further away, none past a range.
   - Two cascades: the view cut by distance into a near and a far part, each

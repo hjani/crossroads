@@ -18,10 +18,11 @@ import { LiveRoadLayoutView } from "./render/LiveRoadLayoutView";
 //import { NetworkView } from "./render/NetworkView";
 import { PartStates } from "./render/PartStates";
 import { loadCarModel } from "./render/carModel";
+import { TerrainView } from "./render/TerrainView";
 import { TrafficView } from "./render/TrafficView";
 import { Viewport } from "./render/Viewport";
-//import { buildEuropeanTown } from "./samples/europeanTown";
-import { buildGridTown } from "./samples/gridTown";
+import { buildEuropeanTown } from "./samples/europeanTown";
+//import { buildGridTown } from "./samples/gridTown";
 import { InspectPanel } from "./ui/InspectPanel";
 import { SectionSettingsPanel } from "./ui/SectionSettingsPanel";
 import { ToolPalette } from "./ui/ToolPalette";
@@ -47,6 +48,7 @@ window.addEventListener("resize", handleResize);
 handleResize();
 
 scene.add(new Lighting(viewport).sceneObject);
+scene.add(new TerrainView().sceneObject);
 
 const controls = new OrbitCameraControls(viewport, renderer.domElement, window);
 
@@ -58,8 +60,8 @@ const network = new RoadNetwork();
 const layout = new RoadLayout(network);
 
 // Ready-made towns to test against: keep one, or neither to start empty.
-//buildEuropeanTown(network, layout);
-buildGridTown(network, layout);
+buildEuropeanTown(network, layout);
+//buildGridTown(network, layout);
 
 const laneGraph = new LaneGraph(network, layout);
 
@@ -75,7 +77,7 @@ const liveRoadLayoutView = new LiveRoadLayoutView(
 scene.add(liveRoadLayoutView.sceneObject);
 
 // How many cars drive the roads, and the seed that picks where they go.
-const CAR_COUNT = 50;
+const CAR_COUNT = 500;
 const TRAFFIC_SEED = 1;
 
 // Moves the cars in fixed steps; the view draws them as of the latest one.

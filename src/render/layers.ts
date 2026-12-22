@@ -5,9 +5,11 @@
  * they overlap. Millimeters apart → it takes the depth precision
  * `Viewport`'s clip range keeps.
  *
- * All of them clear the reference grid at zero.
+ * All of them clear the reference grid at zero, and the terrain under it.
  */
 export const LAYER = {
+  /** The ground itself, under the reference grid so the grid shows on it. */
+  TERRAIN: -0.01,
   /**
    * The roads, so every line over it stays visible. Markings drawn as meshes
    * of their own (turn arrows) share this height, drawn over the surface by
