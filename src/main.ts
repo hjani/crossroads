@@ -19,6 +19,7 @@ import { LiveRoadLayoutView } from "./render/LiveRoadLayoutView";
 //import { NetworkView } from "./render/NetworkView";
 import { PartStates } from "./render/PartStates";
 import { loadCarModel } from "./render/carModel";
+import { makeSkyBackground, makeSkyFog } from "./render/shaders/sky";
 import { TerrainView } from "./render/TerrainView";
 import { TrafficView } from "./render/TrafficView";
 import { Viewport } from "./render/Viewport";
@@ -50,6 +51,8 @@ handleResize();
 
 scene.add(new Lighting(viewport).sceneObject);
 scene.add(new TerrainView().sceneObject);
+scene.backgroundNode = makeSkyBackground();
+scene.fogNode = makeSkyFog();
 
 const controls = new OrbitCameraControls(
   viewport,

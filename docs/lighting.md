@@ -4,6 +4,7 @@
 
 - The light the scene is drawn in: where it comes from, what it falls on,
   and the shadows it casts.
+- The visible sky behind the scene, and the haze in front of what is far.
 
 ## The lights
 
@@ -57,9 +58,49 @@
   - Real sun shadows are nearly sharp: the sun is 0.5° wide → the soft edge
     grows about 1 cm per meter between caster and ground.
 
+## The visible sky
+
+- The scene's background: a color for each direction looked along.
+  - A direction, not a place → it doesn't move as the camera pans → smooth
+    color only, no detail.
+- Pale haze at the horizon, thinning upward into blue.
+  - Thins fastest just above the horizon → the camera sees at most 7.5°
+    above it, at its lowest tilt, and still sees the change.
+- The haze is warmer and brighter toward the sun, in the sun's color.
+  - Same direction as the sun light → the bright side of the sky is the
+    side the shadows point away from.
+  - The sun itself, 50° up, is never in view → not drawn.
+- Below the horizon: haze only → seen past the terrain's edge.
+- Unlit, colors set by eye.
+
+## Haze
+
+- A layer of haze near the ground, 1 km high.
+- Fades what lies behind it toward the sky's color in that direction, sun
+  glow included → the far ground melts into the sky just above the
+  horizon, with no seam on any side.
+- Only the part of a view that runs under the layer's top counts.
+  - Looking down from above it → little haze → the top-down view stays
+    clear at any zoom.
+  - From inside it → the whole distance.
+- Light, deepening slowly: two thirds hidden after 15 km of haze.
+  - Grows with the distance, not its square → no wall of fog at one
+    distance.
+- Fades everything drawn in the scene, interface included.
+  - Part-state tints excepted: laid over after it → they read the same at
+    any distance.
+  - The sky itself excepted: it is the haze's own color.
+
 ## Relationship to other modules
 
-- In `src/render/`: the lights, added to the scene by `main.ts`.
+- In `src/render/`: the lights, added to the scene by `main.ts`, and the
+  sky, set by it as the scene's background.
+- The sun's direction and color: one module, shared by the sun light and
+  the sky.
+- The sky's color: one function, shared by the sky and the haze → retuning
+  the sky retunes the haze with it.
+- The haze reaches every material through the scene → no view needs to know
+  about it.
 - Each material decides whether it is lit, and each view whether its meshes
   cast and receive shadows → lit and unlit parts share one scene, and no
   view needs to know about the lights.

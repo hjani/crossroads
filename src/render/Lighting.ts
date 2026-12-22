@@ -1,22 +1,13 @@
 import * as THREE from "three/webgpu";
 import { SunLight } from "three/addons/lights/SunLight.js";
 import { SunLightNode } from "three/addons/lights/SunLightNode.js";
-import type { Meters, Radians } from "../core/units";
+import type { Meters } from "../core/units";
+import { SUN_COLOR, SUN_DIRECTION } from "./sun";
 import type { Viewport } from "./Viewport";
 
 // The renderer shades a light by the node class registered for its type.
 SunLight.registerNode(SunLightNode);
 
-/** How high the sun stands above the horizon. */
-const SUN_ELEVATION: Radians = THREE.MathUtils.degToRad(50);
-/**
- * Where the sun stands around the horizon: from +z, turned this far toward
- * −x. Off the axes the roads mostly run along; behind and to the left of the
- * camera at its starting heading, so a tilted view sees the sunlit sides.
- */
-const SUN_AZIMUTH: Radians = THREE.MathUtils.degToRad(30);
-
-const SUN_COLOR = 0xfff2e0;
 const SKY_COLOR = 0xbfd8ff;
 /** The sky light from below: light bounced off the ground. */
 const GROUND_COLOR = 0x8c8070;
@@ -58,12 +49,7 @@ export class Lighting {
   constructor(private readonly viewport: Viewport) {
     // Shines from its position toward the origin: only the direction counts,
     // not the distance.
-    const ground = Math.cos(SUN_ELEVATION);
-    this.sun.position.set(
-      -ground * Math.sin(SUN_AZIMUTH),
-      Math.sin(SUN_ELEVATION),
-      ground * Math.cos(SUN_AZIMUTH),
-    );
+    this.sun.position.copy(SUN_DIRECTION);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
     const sky = new THREE.HemisphereLight(

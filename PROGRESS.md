@@ -429,7 +429,10 @@ The scene seen from any angle, in perspective, lit and shadowed.
 - [x] terrain: a flat 16 km square, lit and taking the cars' shadows
       (`docs/terrain.md`)
 - [x] camera kept over the terrain
-- [ ] skybox
+- [x] sky: a gradient background, hazy at the horizon, brighter toward the
+      sun (`docs/lighting.md`)
+- [x] haze: a fog layer near the ground, in the sky's color
+      (`docs/lighting.md`)
 
 ## Backlog
 
