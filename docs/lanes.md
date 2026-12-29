@@ -2,239 +2,308 @@
 
 ## Scope
 
-- Where cars drive: lanes along roadways, connections across junctions.
-  Together, the lane graph.
-- Derived from the layout (`docs/road-layout.md`), never stored.
-  - Layout: what ground the road covers. Lane graph: where on it cars drive.
-- The network stays the graph a route is found on; the lane graph is what
-  is driven along it.
-- Originating from brainstorming idea: `docs/ideas/lanes.md`.
-- Which connections conflict with each other.
-- Out of scope: cars, which of them goes first at a conflict
-  (`docs/junction-control.md`), routing, crossings, lanes set by the player.
+- Describes where cars drive: lanes along roadways, and connections across
+  junctions. Together they are the **lane graph**.
+- Also says which connections conflict with each other.
+- The lane graph is worked out from the layout (`docs/road-layout.md`), and
+  never stored with the network. The layout says what ground a road covers, and
+  the lane graph says where on that ground cars drive.
+- Routes are found on the network, not on the lane graph. The lane graph is
+  what a car drives along its route.
+- Out of scope:
+  - cars and routing
+  - which car goes first at a conflict (`docs/junction-control.md`)
+  - crossings
+  - lanes set by the player.
+- The ideas this came from are in `docs/ideas/lanes.md`.
+
+## Words used here
+
+- **Entry** and **exit** of a lane: the end where it starts, and the end where
+  it runs out.
+- **Incoming** lane: a lane that runs into the node. **Outgoing** lane: a lane
+  that runs out of it.
+- **Connection**: the way across a junction from the exit of an incoming lane
+  to the entry of an outgoing lane.
+- `v`: the width of a lane.
+- `n`: the number of lanes of a road, each way.
+- `h`: the heading of the incoming lane at its exit.
+- `e`: the heading of the outgoing lane at its entry.
+- `φ`: the angle from `h` to `e`, in (−180°, 180°], positive to the right. It
+  is how far a connection turns.
 
 ## Lanes
 
-- One per lane each way in the section's road profile
+- The road profile of a section says how many lanes it has each way
   (`docs/road-network.md`).
-- Every lane is `v` wide: the inner lane width of the lane marks
-  (`docs/road-markings.md`).
-  - One constant, in core; the marks read it from there.
-- Lane `i`, counted from 1 out from the centerline: its middle `(i − ½)·v`
-  from the section's centerline.
-  - What's left at the curb, `w/2 − n·v`, is not a lane: room for parking,
-    trees, a sidewalk.
-  - Profiles are presets, each fitting its lanes → `w ≥ 2·n·v` is not
-    checked at run time.
-- Right-hand traffic: seen along `from → to`, lanes running that way lie
-  right of the centerline, lanes running `to → from` left of it.
-- Its centerline: its roadway's, offset sideways → the same kind of shape:
-  - straight → the parallel straight
-  - arc of radius `R` → the concentric arc, `R ± d`
-  - biarc → each piece offset, `J` moved square to the road → still
-    tangent at `J`
-  - An arc that leaves no inner edge is refused (`docs/intersections.md`) →
-    every lane, lying inside the road, has its arc.
-- Runs along its roadway, end to end → both its ends lie on the roadway's
-  ends.
-  - Entry: the end it starts at. Exit: the end it runs into.
-  - A roadway's end is the border with the junction → a lane's end too.
-  - Not where a car stops: that depends on rules, not only on geometry.
+- Every lane has the same width `v`. It is one constant in core, and the lane
+  marks use it too (`docs/road-markings.md`).
+- Lanes are counted from 1, from the centerline of the section outward. The
+  middle of lane `i` is this far from the centerline:
+
+      d = (i − ½)·v
+
+- On a road of width `w`, a strip of `w/2 − n·v` is left at each curb. It is not
+  a lane, but room for parking, trees or a sidewalk.
+  - That the lanes fit in the road isn't checked at run time, because profiles
+    are presets, and each of them is made to fit.
+- Traffic is right-hand. Seen along `from → to`, the lanes that run that way are
+  to the right of the centerline, and the lanes that run `to → from` are to the
+  left.
+
+### Shape of a lane
+
+- The centerline of a lane is the centerline of its roadway, moved sideways by
+  `d`. So it has the same kind of shape:
+  - a straight gives a parallel straight
+  - an arc of radius `R` gives an arc of radius `R ± d` around the same center
+  - a biarc gives a biarc, with each piece moved. Its join `J` is moved square
+    to the road, so the two pieces still meet smoothly.
+- An arc so tight that the road has no inner edge is refused when the road is
+  built (`docs/intersections.md`). Every lane is inside the road, so every lane
+  has its arc.
+- A lane runs from one end of its roadway to the other. The end of a roadway is
+  its border with the junction, so that is where a lane ends too.
+  - This is not necessarily where a car stops, because that also depends on
+    rules, not only on geometry.
 
 ## Connections
 
-- Across a junction, from an incoming lane's exit to an outgoing lane's
-  entry.
-  - Incoming: running into the junction's node. Outgoing: running out of
-    it.
-- At most one per pair of lanes; which pairs: Which lanes connect, below.
-- Several leaving one exit is a split, several reaching one entry a merge:
-  no kind of their own.
-- Leaves in the incoming lane's heading, arrives in the outgoing lane's →
-  smooth at both ends.
-- `v` wide, as its lanes.
-- Exit and entry can be one point: an equal-width 180° join sets nothing
-  back → a connection of zero length.
+- There is at most one connection between two lanes. Which lanes are connected
+  is described in Which lanes connect.
+- Several connections can leave the same exit (a split) or reach the same entry
+  (a merge). They are ordinary connections.
+- A connection starts in the heading of its incoming lane, and ends in the
+  heading of its outgoing lane. So it is smooth at both ends.
+- It is `v` wide, like the lanes.
+- The exit and the entry can be the same point. This happens where two roads of
+  equal width meet in a straight line. The connection then has zero length.
 
 ### Turn
 
-- Each connection is straight on, a left turn, a right turn or a U-turn.
-- `h`: the heading where the incoming lane exits; `e`: where the outgoing
-  lane enters.
-- `φ`: the signed angle from `h` to `e`, in (−180°, 180°], positive to the
-  right.
-  - At the lane ends, not at the node → how far the connection itself
-    turns.
-  - Every lane of a road has the same heading at a roadway end → all
+- Every connection goes straight on, turns left, turns right, or makes a U-turn.
+- `φ` is measured at the ends of the lanes, not at the node, so it is how far
+  the connection itself turns.
+  - All lanes of a road have the same heading at the end of the roadway. So all
     connections between two roads turn the same way.
-- Straight on: between two roads that pick each other.
-  - A road picks the outgoing road with the least `|φ|`, if within
-    `STRAIGHT_ON_MAX_TURN_RADIANS` and not tied with another
-    (`STRAIGHT_ON_TIE_RADIANS`); else none.
-  - At a road's end its exit heading is minus its entry heading →
-    `φ(B→A) = −φ(A→B)` → within the limit one way is within it both ways.
-  - → at most one straight-on road per road.
-  - Picked one way only, or a tie: ambiguous → a turn.
-    - D–B nearly one road, A joining 30° off D: A picks B, B and D pick
-      each other → D↔B straight on, A↔B a turn.
-- U-turn: back onto its own road (`φ = 180°`).
-- Otherwise right if `φ > 0`, left if `φ < 0`.
+
+A connection from road A to road B is:
+
+1. **Straight on**, if A and B pick each other.
+2. Otherwise a **U-turn**, if A and B are the same road.
+3. Otherwise a **right turn** if `φ > 0`, or a **left turn** if `φ < 0`.
+
+- A road picks the outgoing road with the smallest `|φ|`. It picks none if:
+  - that `|φ|` is over `STRAIGHT_ON_MAX_TURN_RADIANS`
+  - or another road has the same `|φ|`, to within `STRAIGHT_ON_TIE_RADIANS`.
+- So a road goes straight on into one road at most.
+- If only one of the two roads picks the other, it isn't clear which way is
+  straight on, so the connection is a turn.
+  - Example: D and B are nearly one road, and A joins at 30° to D. A picks B,
+    but B and D pick each other. So D and B go straight on into each other, and
+    A into B is a turn.
+- The limit gives the same answer in both directions, because at the end of a
+  road the exit heading is the opposite of the entry heading:
+
+      φ(B→A) = −φ(A→B)
 
 ### Which lanes connect
 
 ![Three panels, each showing one road's connections. 1: a 3-lane road meeting a 2-lane road end to end, the lanes spread both ways. 2: a 3-lane road into a cross of 1-, 2- and 1-lane roads: lane 1 turns left and goes straight, lane 2 goes straight, lane 3 turns right. 3: the 3-lane stem of a T into 1-lane arms: the middle lane, in no window, takes the right turn of the lane on its right](images/lane-connections.svg)
 
-- Decided per pair of roads: A in, B out, `n_A` and `n_B` lanes each way.
-- Lanes numbered from the centerline on both roads, `1…n`.
-  - Right-hand traffic → lane 1 is the leftmost the way it runs, on every
-    road → one left-to-right order.
-  - Order kept → a pair's connections never cross, whatever the turn.
-  - From one road, different turns' connections never cross either
-    (Junction, below).
-  - Connections from different roads may cross (Conflicts, below).
-- Spread: the side with more lanes spread evenly over the other, in order →
-  each of its lanes in exactly one connection.
-  - A middle exactly on a border → toward the curb: 3 into 2 →
-    `1→1, 2→2, 3→2`.
-- By how many roads meet at the node:
-  - One, a dead end: back onto itself, `i → i` → U-turns.
-  - Two: A into the other road, spread.
-    - Profile is per section → lane count changes only at nodes → a lane
-      drop is a merge here.
-  - Three or more, a junction: turn groups, below. No U-turns.
+- This is decided for each pair of roads: from road A, with `n_A` lanes, into
+  road B, with `n_B` lanes.
+- Because traffic is right-hand, lane 1 is the leftmost lane in the direction
+  of driving, on every road. So the lanes of all roads have the same order from
+  left to right.
+- Connections between the same two roads never cross, because the order of the
+  lanes is kept.
+- Connections from one road that turn different ways never cross either
+  (Junction).
+- Connections from different roads can cross (Conflicts).
+
+How lanes are connected depends on how many roads meet at the node:
+
+- **One road** (a dead end): each lane makes a U-turn into the lane with the
+  same number on the other side, `i → i`.
+- **Two roads**: the lanes of A are spread over the lanes of B.
+  - A section has the same number of lanes everywhere, so the number can change
+    only at a node. A road that loses a lane has a merge there.
+- **Three or more roads** (a junction): see Junction. There are no U-turns.
+
+#### Spreading
+
+- To spread lanes, the lanes of the road with more lanes are divided evenly over
+  the lanes of the other road, in order. Each lane of the wider road gets
+  exactly one connection.
+- If the middle of a lane falls exactly on the border between two lanes, it goes
+  to the one nearer the curb. For example, 3 lanes into 2 gives
+  `1→1, 2→2, 3→2`.
 
 #### Junction
 
-- The roads A can turn into, grouped by turn: left, straight, right.
-- Each group gets a window: adjacent lanes of A.
-- A lane never turns further left than a lane to its left.
-  - → from one road, different turns' connections never cross.
-  - Lane 1 left, lane 2 straight: fine. Lane 1 right, lane 2 left: they
-    cross.
-- `n = n_A`; a group's demand `d`: the lanes of its widest road.
-  - Two left roads of 1 and 2 lanes → `d = 2`, not 3.
-- `n = 1`: that lane is every group's window.
-- `n > 1`: no lane both left and right.
-  - → a lane takes at most two neighboring turns: left and straight, or
-    straight and right.
-- Its own lanes, `n > 1`:
-  - Each turn: 1.
-  - Straight: `min(d, n − turns)`; 0 with two turns on two lanes.
-  - Lanes left over: to the turns, up to `d` each. Not enough for both →
-    split evenly, the odd one to the left.
-- Where, left to right:
-  - Left: from lane 1. Right: ending on lane `n`.
-  - Straight: the middle of the lanes between. Tie → toward the
-    centerline.
-    - A narrower road's lanes start at the centerline too → the inner
-      lanes line up with them: no sideways move.
-- A window short of `d` shares one lane next to it, of another group:
-  - The straight first: a turn's lane. Two → the left one (toward the
-    centerline).
-  - A turn: one of the straight's own lanes, unless the straight shares
-    its lane. Both turns the same lane → the left one.
-    - Both ways → two lanes, each left and straight: one's left crosses
-      the other's straight.
-  - → a lane shared by the straight and one turn only: never left and
-    right.
-- Each road B of a group, from the window, `g` lanes wide:
-  - `g ≤ n_B`: the window spread over B's lanes.
-  - `g > n_B`: only `n_B` window lanes, one to one, on the turn side.
-    - Never straight: at most one straight road → the widest of its group.
-  - → no turn takes more of A's lanes than its road has.
-- No dead lanes: a lane in no window takes the connections of its nearest
-  neighbor; tie → toward the curb.
-  - → the only way a pair merges at a junction.
-- Examples: `n` lanes in; left, straight, right roads of `L`, `S`, `R`
-  lanes.
-  - `n = 2`, 2/1/2: straight has no own lane, shares lane 1 → lane 1 left
-    and straight, lane 2 right.
-  - `n = 3`, 1/2/1: lane 2 straight, which shares lane 1 → lane 1 left and
-    straight, lane 3 right.
-  - `n = 3`, 2/1/2: lane 2 straight; both turns want to share it, left
-    wins → lane 1 left, lane 2 left and straight, lane 3 right.
-  - `n = 3`, 1/–/1, a T: lane 2 in no window → takes lane 3's right turn.
-  - `n = 5`, 3/1/1: left gets both spare lanes → lanes 1–3 left, 4
-    straight, 5 right.
-  - `n = 5`, 1/1/1: no turn wants the spare lanes → lane 3 straight, lane 2
-    takes its straight, lane 4 lane 5's right.
+- The roads that A can turn into are grouped by turn: left, straight and right.
+- Each group gets a **window**: a row of adjacent lanes of A.
+- The **demand** `d` of a group is the number of lanes of its widest road. Two
+  roads to the left with 1 and 2 lanes give `d = 2`, not 3.
+- A lane never turns further left than a lane to its left. Otherwise the two
+  would cross, for example if lane 1 turned right and lane 2 turned left.
+
+If A has only one lane, that lane is the window of every group. If A has more,
+no lane turns both left and right, so a lane has at most two of the three turns:
+left and straight, or straight and right. The windows are then made in these
+steps:
+
+1. **Own lanes.** `t` is the number of turn groups A has, not counting straight:
+   0, 1 or 2.
+   - Each turn group gets 1 lane.
+   - Straight gets `min(d, n_A − t)` lanes. This is 0 if A has two lanes and two
+     turn groups.
+   - The lanes left over go to the turn groups, until each has its `d`. If there
+     aren't enough for both, they are divided evenly, and an odd one goes to the
+     left.
+2. **Places.**
+   - The left group starts at lane 1.
+   - The right group ends at lane `n_A`.
+   - Straight is in the middle of the lanes between them. If there are two
+     middles, it takes the one nearer the centerline. The lanes of a narrower
+     road also start at the centerline, so the inner lanes line up and cars
+     don't have to move sideways.
+3. **Shared lanes.** A group that has fewer lanes than its `d` also gets one
+   lane of a group next to it.
+   - Straight goes first, and takes a lane of a turn group. If there are two, it
+     takes the one on the left.
+   - A turn group takes one of straight's own lanes, but not if straight already
+     shares a lane of that turn group. Otherwise there would be two lanes that
+     both go left and straight, and the left turn of one would cross the
+     straight of the other.
+   - If both turn groups want the same lane, the left one gets it.
+   - So a lane is shared only by straight and one turn, never by left and right.
+4. **Into the roads.** For each road B of a group, with `g` the size of the
+   window:
+   - If `g ≤ n_B`, the window is spread over the lanes of B.
+   - If `g > n_B`, only `n_B` lanes of the window are used, one for each lane of
+     B: the leftmost for a left turn, the rightmost for a right turn. So a turn
+     never takes more lanes of A than its road has.
+     - This can't happen for straight. That group has only one road, so its
+       window is never wider than the road.
+5. **No dead lanes.** A lane that is in no window gets the same connections as
+   its nearest neighbor that has some. If two are equally near, it follows the
+   one nearer the curb.
+   - This is the only way that two lanes of the same road merge into one at a
+     junction.
+
+Examples, where left, straight and right are the lanes of the roads there:
+
+| `n_A` | left | straight | right | Result | Why |
+| --- | --- | --- | --- | --- | --- |
+| 2 | 2 | 1 | 2 | 1: left + straight, 2: right | Straight has no own lane, so it shares lane 1. |
+| 3 | 1 | 2 | 1 | 1: left + straight, 2: straight, 3: right | Straight has one own lane but wants two, so it shares lane 1. |
+| 3 | 2 | 1 | 2 | 1: left, 2: left + straight, 3: right | Both turns want to share lane 2, and left gets it. |
+| 3 | 1 | – | 1 | 1: left, 2: right, 3: right | A T. Lane 2 is in no window, so it follows lane 3. |
+| 5 | 3 | 1 | 1 | 1–3: left, 4: straight, 5: right | Left gets both lanes left over. |
+| 5 | 1 | 1 | 1 | 1: left, 2: straight, 3: straight, 4: right, 5: right | No turn wants the lanes left over, so lane 2 follows lane 3, and lane 4 follows lane 5. |
 
 ### Shape
 
 ![Six panels, each a small network laid out by the project's code. 1: lane ends set far back by two roads at sharp angles; one curve from exit to entry cuts across the inside corner C, off the road, while straight on, a turn near K and straight on stays on it. 2: the turn close up: tangent to both lane lines, T before and after K, its center M, R − c from M to C. 3: a cross: from S, left round the far corner, right round the near one, and straight on. 4: a turn past a road: the corners on its inside, the side road's mouth between them. 5: two lanes turning side by side, lane 2 being lane 3's turn moved by v round the same M. 6: two lanes into one, lane lines parallel, no corner: lane 2 merges in a biarc](images/lane-connection-shape.svg)
 
-- Straights and circle arcs, end to end: `ConnectionLine`, a list of pieces.
-  - → shapes the geometry already measures exactly → whether two connections
-    meet can be found exactly (Conflicts, below).
-- Heading continuous at both ends and at every join; curvature may jump.
-- `h`: the incoming lane's heading at its exit; `e`: the outgoing lane's at
-  its entry.
-- `K`: where the lane lines cross — the exit's carried on along `h`, the
-  entry's carried back along `e`.
-  - `a = |K − exit|`, `b = |entry − K|`, `φ` the turn.
+- A connection is a list of straights and arcs, one after the other
+  (`ConnectionLine`).
+  - The geometry layer can measure these shapes exactly. So whether two
+    connections meet can be found exactly too (Conflicts).
+- The heading never jumps, neither at the ends nor between two pieces. The
+  curvature can.
+- The **lane lines** are the straight line that carries on from the exit along
+  `h`, and the one that leads to the entry along `e`.
+- `K` is the point where the two lane lines cross. The distances to it are:
+
+      a = |K − exit|
+      b = |entry − K|
 
 #### Turn at a corner
 
-- Lane lines crossing ahead of both lanes (`a > 0`, `b > 0`): straight on
-  along `h`, an arc, straight on along `e`.
-  - The arc: radius `R`, tangent to both lines, `T = R·tan(|φ|/2)` before
-    and after `K`.
+- If `K` is ahead of both lanes (`a > 0` and `b > 0`), the connection goes
+  straight on along `h`, then along an arc, then straight on along `e`.
   - A straight of no length is left out.
-- `R`: the largest that stays on the road.
-  - Within the lane ends, `T ≤ a` and `T ≤ b`:
+- The arc has radius `R` and is tangent to both lane lines. It starts at a
+  distance `T` before `K`, and ends at the same distance after it:
+
+      T = R·tan(|φ|/2)
+
+- `R` is the largest radius that fits on the road:
+  - The arc must stay between the ends of the lanes, so `T ≤ a` and `T ≤ b`:
 
         R_cap = min(a, b) / tan(|φ|/2)
 
-  - At least `CONNECTION_CLEARANCE_METERS` (`c`) from the junction's curbs:
-    every curb piece and every corner of its outline.
-    - Corners too: where two roadway ends meet, no curb lies between them.
-    - A corner the turn has passed — between `K` and the arc — is hit: by
-      distance alone it would be clear again.
-      - A curb piece needs no such rule: its ends are corners.
-    - A roadway end is no curb: road goes on there → a turn past a road may
-      cut across its mouth.
-  - Nothing fits → `R_cap`: the lane lines themselves run too close to a
-    curb.
-- Found by a search over `[0, R_cap]` (`largestFittingRadius`), to
-  `RADIUS_TOLERANCE_METERS`.
-  - Every turn tangent to both lines is the same shape, scaled about `K` →
-    a larger `R` reaches only further into the inside of the turn.
-  - → curbs on the inside only come closer, and a corner once passed stays
-    passed; curbs on the outside only move further → `R` fits up to one
-    limit, never above it.
-  - One function → a closed form can replace it.
-- Lane ends set far back → long straights, the turn near `K`.
-- A small junction → `T` reaches `a` or `b`: the turn starts right at a lane
-  end.
+  - The connection must stay at least `c` (`CONNECTION_CLEARANCE_METERS`) away
+    from the curbs of the junction.
+- If the ends of the lanes are far from the node, this gives long straights with
+  the turn near `K`. In a small junction, `T` reaches `a` or `b`, so the turn
+  starts or ends right at a lane end.
+
+What the connection must stay clear of:
+
+- Every curb piece, and every corner of the junction's outline.
+  - Corners have to be checked too, because where two roadway ends meet, there
+    is no curb between them.
+- The end of a roadway is not a curb, because the road continues there. So a
+  turn that passes a side road can cut across its mouth.
+- A corner between `K` and the arc also means that the turn doesn't fit, however
+  far away it is. The turn has already cut across it, and the distance alone
+  would say it is clear again.
+  - Curb pieces don't need this rule, because their ends are corners.
+
+How `R` is found:
+
+- `largestFittingRadius` searches between 0 and `R_cap`, to an accuracy of
+  `RADIUS_TOLERANCE_METERS`. It halves the range again and again, and keeps the
+  largest radius that fits.
+- This works because there is one limit: every smaller `R` fits, and every
+  larger one doesn't.
+  - All turns that are tangent to both lane lines have the same shape, scaled
+    around `K`. A larger `R` only reaches further into the inside of the turn.
+  - So curbs on the inside only get closer, and curbs on the outside only get
+    further away.
+- If no radius fits, the lane lines themselves are too close to a curb. `R_cap`
+  is then used.
+- The search is one function, so a formula can replace it later.
 
 ![The search on the long-setback corner, step by step. Left: the corner with the turns tried, R_cap, 9.3 and 7.0 m not clear, 4.7 m clear, the result 4.84 m. Right: the ten tests in order, each R tried, clear or not, and the interval [lo, hi] left, closing in on the limit R* = 4.91 m: R_cap first, then the smallest R, then eight halvings](images/lane-radius-search.svg)
 
 #### No corner ahead
 
-- Lane lines parallel, opposite, or crossing behind a lane end: a lane
-  moving sideways, a U-turn.
-- A biarc from exit to entry.
+- The lane lines can also be parallel, run in opposite directions, or cross
+  behind the end of a lane. This happens when a lane moves sideways, or in a
+  U-turn.
+- The connection is then a biarc from the exit to the entry.
 
 #### Side by side
 
-- A group side by side: pairs `(i, j), (i + 1, j + 1), …` between the same
-  two roads, each lane beside the one before on both roads.
-- Its inner lane's connection is shaped as above: the group's rightmost
-  turning right, its leftmost otherwise.
-- Every other one: that connection moved `(i − i₀)·v` to its right.
-  - Exits `v` apart square to `h`, entries square to `e` → it starts and ends
-    on its own lanes.
-  - Moving keeps every heading → still smooth; `v` apart all along → never
-    crossing or overlapping.
-  - One that would pass an arc's center → shaped on its own.
-  - A connection of no length has no heading, no side to move to → each one
-    shaped on its own.
-- The extra pair of a merge or a split is beside no other: a group alone,
-  shaped on its own.
-  - 3 into 2: `1→1`, `2→2` side by side, `3→2` alone.
-- Only the inner lane is checked against the curbs: the others lie further
-  from the inside of the turn.
-  - The outside of a turn is not checked.
+- Connections between the same two roads are side by side if their lanes are next
+  to each other on both roads: `(i, j)`, `(i + 1, j + 1)`, and so on. Together
+  they form a group.
+- Only the connection of the inner lane is shaped as described above. The inner
+  lane is `i₀`: the rightmost lane of the group in a right turn, and the
+  leftmost otherwise.
+- Every other connection of the group is that one, moved to its right by:
+
+      (i − i₀)·v
+
+  - It still starts and ends on its own lanes, because the exits are `v` apart,
+    and so are the entries.
+  - It is still smooth, because moving it doesn't change any heading.
+  - The connections of a group stay `v` apart all the way, so they never cross
+    or overlap.
+- A connection is shaped on its own if it can't be moved:
+  - because an arc would be moved past its own center
+  - or because the inner connection has no length, so it has no heading, and no
+    side to move to.
+- The extra connection of a merge or a split isn't next to another one on both
+  roads, so it is a group of its own. With 3 lanes into 2, `1→1` and `2→2` are
+  side by side, and `3→2` is alone.
+- Only the inner lane is checked against the curbs, because the others are
+  further from the inside of the turn. The outside of the turn isn't checked.
 
 ### Conflicts
 
@@ -254,61 +323,65 @@
 
 ## Identity
 
-- Lane: `(section, ±i)`.
-  - `+i` runs `from → to`, `−i` runs `to → from`.
-  - Counted from 1 → the sign always says the direction.
-  - Derived from its section alone → nothing stored; lasts as long as the
-    section.
-- Connection: `(A, ±i) × (B, ±j)`.
-  - Its node: the one `(A, ±i)` runs into.
-    - A section meets a node at most once → that node is never in doubt.
-  - Valid only if `(B, ±j)` runs out of that node → a wrong sign is a bug,
-    not another meaning.
-  - U-turn: `(A, +i) × (A, −i)`.
+- A lane is identified by its section and a signed number: `(section, ±i)`.
+  - `+i` runs `from → to`, and `−i` runs `to → from`. Lanes are counted from 1,
+    not 0, so the sign always gives the direction.
+  - The id depends only on the section, so nothing has to be stored, and the id
+    stays the same as long as the section exists.
+- A connection is identified by its two lanes: `(A, ±i) × (B, ±j)`.
+  - Its node is the one that `(A, ±i)` runs into. That is always clear, because
+    a section meets a node only once.
+  - It is valid only if `(B, ±j)` runs out of that node. A wrong sign is a bug,
+    and doesn't mean another connection.
+  - A U-turn is `(A, +i) × (A, −i)`.
 
 ## Lane graph
 
-- Lanes and connections, linked: a lane leads into the connections leaving
-  its exit, a connection into its outgoing lane.
-  - → a path alternates lane, connection, lane; a zero-length connection
-    too.
-- A place on it: a lane or a connection, and `s`, the distance along it
-  from its start, in meters.
-  - As the markings measure along a roadway (`docs/road-markings.md`).
+- In the lane graph, a lane leads into the connections that leave its exit, and
+  a connection leads into its outgoing lane.
+- So a car's way always alternates between lanes and connections. Connections
+  of zero length count too.
+- A place on the lane graph is a lane or a connection, and `s`, the distance
+  from its start in meters. The road markings measure along a roadway in the
+  same way (`docs/road-markings.md`).
 
 ## `LaneGraph`
 
-- One object answers for the whole lane graph: the lanes along a section,
-  the connections at a node, and which others a connection conflicts with.
-- A part is worked out the first time it is asked for, then kept; all is
-  dropped when the network's version changes → as `RoadLayout`
-  (`docs/road-layout.md`).
-  - Reads the layout of the same version.
-- Each part is a pure function of the layout parts it comes from:
-  - lanes ← their roadway
-  - connections at a node ← its junction and the lanes ending at it
-  - conflicts at a node ← its connections
+- One object answers every question about the lane graph: the lanes along a
+  section, the connections at a node, and which others a connection conflicts
+  with.
+- Each part is worked out when it is first asked for, and then kept. When the
+  version of the network changes, all parts are dropped. `RoadLayout` works the
+  same way (`docs/road-layout.md`).
+  - The lane graph always reads the layout of the same version.
+- Each part depends only on the parts it is made from:
+  - the lanes of a section, on its roadway
+  - the connections at a node, on its junction and the lanes that end there
+  - the conflicts at a node, on its connections.
 
 ## Overlay
 
-- A debug view of the live lane graph, drawn over the road surface.
-- Shown or hidden from the view options (`docs/ui.md`); hidden at startup.
-- Each lane: its centerline as a thin line, an arrowhead at each end.
-  - Pointing the way the lane runs → its direction reads at either end.
-  - Entry: base on the entry point → points into the roadway.
-  - Exit: tip on the exit point → points out of it.
-  - → both inside the roadway.
-- Each connection: its centerline as a thin line, along its shape.
-- Arrowheads sized in meters (`ARROW_BASE_METERS`, `ARROW_LENGTH_METERS`)
-  → grow with zoom; the line stays a pixel wide.
-- A color of its own, not a part state (`docs/part-states.md`): the road's
-  own gray would not show on it.
-- The connections at a junction are green or red instead, showing which
-  turns have green (`docs/junction-control.md`).
+- The overlay is a debug view of the lane graph, drawn over the road surface.
+- It can be switched on and off in the view options (`docs/ui.md`), and is off
+  at startup.
+- Each lane is drawn as a thin line along its centerline, with an arrowhead at
+  each end that points the way the lane runs. So the direction can be read at
+  either end.
+  - Both arrowheads are inside the roadway: the one at the entry has its base on
+    the entry point, and the one at the exit has its tip on the exit point.
+- Each connection is drawn as a thin line along its shape.
+- The size of the arrowheads is in meters (`ARROW_BASE_METERS`,
+  `ARROW_LENGTH_METERS`), so they grow when zooming in. The lines are always one
+  pixel wide.
+- The overlay has a color of its own, not one of the part states
+  (`docs/part-states.md`), because the gray of the road wouldn't be visible on
+  the road.
+- The connections at a junction are green or red instead, showing which turns
+  have green (`docs/junction-control.md`).
 
 ## Relationship to other modules
 
-- In `src/core/lanes/`, after `layout/`: uses the network and the layout
-  through their public API.
-- `src/render/` draws it as an overlay.
-- Shares `v` with the lane marks.
+- The lane graph is in `src/core/lanes/`, the layer after `layout/`. It uses the
+  network and the layout through their public API.
+- `src/render/` draws the overlay.
+- The lane marks use the same `v`.

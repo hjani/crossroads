@@ -2,92 +2,129 @@
 
 ## Scope
 
-- What a car is: its type, what it keeps, and where its body is on its
-  path.
-- How fast it drives: `docs/driving.md`. Where it drives, among which other
-  cars: `docs/traffic.md`.
+- Describes what a car is: its type, what it stores, and where its body is on
+  its path.
+- Described elsewhere:
+  - how fast it drives: `docs/driving.md`
+  - where it drives, and the other cars around it: `docs/traffic.md`.
 
 ## Vehicle type
 
-- Shared by every car of its kind; one for now, sized after the model it
-  is drawn with (`docs/traffic.md`, Drawing).
-- Body:
-  - `L` = wheelbase, front axle to rear axle.
-  - `o_f` = front overhang, front axle to front bumper.
-  - `o_r` = rear overhang, rear axle to rear bumper.
-  - Length, bumper to bumper: `o_r + L + o_f`, kept too, for what needs only
-    the whole.
-  - Width.
-  - No height: core is the ground plane; the model has one.
-- Driving (`docs/driving.md`):
-  - `v0` = cruising speed.
-  - `a` = acceleration while speeding up.
-  - `b` = deceleration while braking, planned.
-  - `b_max` = the most deceleration, for what could not be planned for
-    (`docs/driving.md`, Emergency).
-  - `a_lat` = lateral acceleration kept, in a curve.
+- All cars of the same kind share one type. There is only one type now, and its
+  size comes from the model it is drawn with (`docs/traffic.md`, Drawing).
+- The body:
+  - `L`: the wheelbase, from the front axle to the rear axle
+  - `o_f`: the front overhang, from the front axle to the front bumper
+  - `o_r`: the rear overhang, from the rear axle to the rear bumper
+  - the length, bumper to bumper: `o_r + L + o_f`. It is stored too, for code
+    that needs only the whole length.
+  - the width.
+- The type has no height, because core only knows the ground plane. The model
+  has one.
+- How it drives (`docs/driving.md`):
+  - `v0`: the cruising speed
+  - `a`: the acceleration
+  - `b`: the normal braking deceleration
+  - `b_max`: the hardest braking, for what the car couldn't plan for
+    (`docs/driving.md`, Emergency)
+  - `a_lat`: the highest sideways acceleration in a curve.
 
 ## Vehicle
 
-- Keeps: its type, its path (`docs/traffic.md`, Path), its progress along
-  it, its speed, its speed profile, and its rear axle.
-  - Its network version is its path's.
-- Speed: from rest, changing as it drives (`docs/driving.md`).
-- Front axle: not kept, worked out from the progress as the point on its
-  line there → it can never leave the path.
-- Rear axle and heading: as the car turns (Turning).
-- Its body along the path: from `o_f` ahead of the front axle to `L + o_r`
-  behind it.
-  - Along the path, though the rear cuts inside curves: close enough to
-    queue by (`docs/traffic.md`, Queues).
-- The parts its body covers: from the one its rear bumper is on to the one
-  its front bumper is on.
-  - A rear behind the path's start (a new car): on the first part.
-- A path of no lines → no vehicle: nowhere to put it.
+- A vehicle stores:
+  - its type
+  - its path, and its progress along it (`docs/traffic.md`, Path)
+  - its speed, and its speed profile (`docs/driving.md`)
+  - where its rear axle is.
+- It is valid only for the network version of its path.
+- The front axle isn't stored. It is the point on the path that the progress
+  gives, so it can never leave the path.
+- The rear axle has to be stored, because its place depends on how the car got
+  there (Turning).
+- A path without lines can't have a vehicle, because there is nowhere to put
+  it.
+
+### Its body along the path
+
+- With the front axle at distance `p` from the start of the path:
+
+      front bumper = p + o_f
+      rear bumper  = p − L − o_r
+
+  - In a curve the rear of the car cuts inside the path, so the rear bumper is
+    not exactly there. It is close enough for the queues (`docs/traffic.md`,
+    Queues).
+- The body covers every part of the path from the one with the rear bumper to
+  the one with the front bumper.
+  - The rear of a new car can be behind the start of the path. It then counts
+    as on the first part.
 
 ## Turning
 
 ![A car driving a half circle of radius R = 10 around a center O, seen at five places. The front axle stays on the path; the rear axle, L = 6 behind, cuts inside onto a dashed circle of radius √(R² − L²) = 8, and comes back onto the path on the straight after. On the half circle, the triangle O, rear, front, with a right angle at the rear. Beside it, a close-up of that car: its front wheels turned along the path, the angle δ between the body and the path's direction at the front axle, and the same δ at O](images/turning.svg)
 
-- Bicycle model: a car is two axles `L` apart, each pair of wheels as one.
-- Front axle: on the path, at the car's progress → the path steers it.
-- Rear axle: kept, dragged behind the front.
-  - Its wheels don't steer and don't slip sideways → it moves only along
-    the body.
-- Each step, after the front has moved to `F'`, the rear from `B` to:
-  - `B' = F' − L·(F' − B)/|F' − B|`
-  - pulled straight toward `F'` until `L` behind it again → along the body
-    as it is at the end of the step.
-  - A step is short against `L` (under 0.25 m against 2.7 m) → centimeters
-    off the exact curve (a tractrix).
-- Heading: from the rear axle to the front.
-- In a curve the rear cuts inside: on an arc of radius `R`, it settles on a
-  circle of radius `√(R² − L²)`.
-  - The body is tangent to the rear's circle → a right triangle: center,
-    rear, front; `R` the hypotenuse, `L` the body.
-- Starts with the rear `L` behind the front, along the path's heading at
-  its start.
-  - May stand off the path (behind a lane's start, inside a junction):
-    drawn only, nothing checks it.
-- Speed is the front axle's: the profile is along the path
-  (`docs/driving.md`, Speed profile).
-  - The rear runs a tighter circle, slower → less sideways acceleration
-    than the front's `a_lat`.
+- A car turns like a bicycle: it has two axles, `L` apart, and each pair of
+  wheels counts as one wheel. This is known as the bicycle model.
+- The front axle is always on the path, so the path steers the car.
+- The rear axle is pulled along behind the front one. Its wheels don't steer
+  and don't slip sideways, so it can only move in the direction of the body.
+- The heading of the car is the direction from the rear axle to the front axle.
+
+### In each step
+
+- The front axle moves first, to `F'`. The rear axle then moves from `B` to
+  `B'`, straight toward `F'`, until it is `L` behind it again:
+
+      B' = F' − L·(F' − B)/|F' − B|
+
+- This is not exact, because the body also turns during the step. The exact
+  curve is called a tractrix. The error is only centimeters, because a step
+  (under 0.25 m) is short compared to `L` (about 1.85 m).
+
+### In a curve
+
+- The rear axle cuts inside the curve. On an arc of radius `R`, it settles on a
+  smaller circle with the same center:
+
+      r = √(R² − L²)
+
+  - The body is tangent to that circle, so the center, the rear axle and the
+    front axle form a right triangle. `R` is its hypotenuse, and `L` is one of
+    its other sides.
+- The speed of a car is the speed of its front axle, because the speed profile
+  is for the path (`docs/driving.md`, Speed profile).
+  - The rear axle moves more slowly on its smaller circle, so its sideways
+    acceleration is lower than that of the front, and stays under `a_lat`.
+
+### At the start
+
+- A new car has its rear axle `L` behind the front one, in the direction the
+  path has at its start.
+- The rear can be off the path there, for example behind the start of the lane,
+  inside a junction. That only affects how the car is drawn, and nothing checks
+  it.
 
 ## Steering
 
-- `δ` = the front wheels' angle: from the heading to the path's direction
-  at the front axle, positive to the right.
-  - The front axle moves along the path → its wheels point that way.
-- On an arc of radius `R`: `sin δ = L/R` (Turning's picture, right panel).
-- Paths are tangent-continuous (`docs/lanes.md`) → `δ` changes smoothly,
-  growing as the front enters a curve.
-- Both front wheels at `δ`: no Ackermann (the inner wheel turning more).
-- Drawn only: nothing in core reads it.
+- `δ` is the angle of the front wheels: from the heading of the car to the
+  direction of the path at the front axle. It is positive to the right.
+  - The wheels point along the path, because the front axle moves along it.
+- Once the car has settled on an arc of radius `R` (the right panel of the
+  picture in Turning):
+
+      sin δ = L/R
+
+- The front wheels never jump to a new angle, because the direction of a path
+  never jumps (`docs/lanes.md`). `δ` grows smoothly as the front axle enters a
+  curve.
+- Both front wheels turn by the same `δ`. On a real car the inner wheel turns
+  more (Ackermann steering), but that is left out.
+- `δ` is only used for drawing. Nothing in core reads it.
 
 ## Relationship to other modules
 
-- In `src/core/traffic/`, beside the path: reads its lines.
-- Its speed from driving (`docs/driving.md`), its gap from the queues
-  (`docs/traffic.md`, Queues).
+- The vehicle is in `src/core/traffic/`, next to the path, and reads the path's
+  lines.
+- It gets its speed from driving (`docs/driving.md`), and its gap from the
+  queues (`docs/traffic.md`, Queues).
 - `src/render/` draws it (`docs/traffic.md`, Drawing).

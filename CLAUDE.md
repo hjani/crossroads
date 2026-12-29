@@ -105,10 +105,22 @@ Brainstorming notes live in `docs/ideas/`: options explored, not decisions.
 They are not specifications. A chosen option is settled as a requirement in
 the design note, never in the idea note.
 
-Written as terse bullets, not prose: one fact per bullet, `→` for a
-consequence, a nested bullet for its reason or exception. A sentence only
-where a list can't carry it. `docs/intersections.md` is the reference
-example.
+Written as bullets in plain, full sentences, easy to read for someone new to
+the subsystem. `docs/junction-control.md` is the reference example, and
+`docs/driving.md` for a note with calculations.
+
+- One fact per bullet. A nested bullet gives its reason, exception or
+  consequence.
+- Use everyday words, and write connections out ("so", "because",
+  "otherwise") instead of using `→` or dropping words.
+- Say why a rule exists when it isn't obvious, best by what would go wrong
+  without it.
+- Write a calculation as a formula, never as a story: name the symbols once,
+  then give the formula. Sentences around it say why, not how.
+- Define the note's own terms once, near the top, then always use the same
+  word for the same thing.
+- Follow the order things happen in, where there is one. Use a numbered list
+  for steps.
 
 Where a picture helps understanding, add an SVG illustration in
 `docs/images/` and embed it in the note. A picture of the project's own

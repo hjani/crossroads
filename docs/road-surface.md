@@ -2,46 +2,43 @@
 
 ## Scope
 
-- Draws the road layout (`docs/road-layout.md`) as asphalt: a ribbon per
-  roadway, and each junction filled in.
-- Visuals only. Edits are still planned as if roads had no width
-  (`docs/intersections.md`) → a network the planner accepts can still draw
-  wrong (see Limits).
+- Draws the road layout (`docs/road-layout.md`) as asphalt: a ribbon for each
+  roadway, and a filled area for each junction.
+- Described elsewhere:
+  - how the ground is cut into triangles: `docs/road-tessellation.md`
+  - what is painted on it: `docs/road-markings.md`
+  - how it shows what a tool marks: `docs/part-states.md`.
 
 ## Ribbons
 
-- A roadway's ribbon: the strip `w/2` either side of its centerline.
-- A roadway is a section of the same kind → drawn by the same code whether it
-  is set back or not.
-- Broken into triangles as `docs/road-tessellation.md` describes.
-- The centerline stays. A ribbon is a second drawing of a section, not a
-  replacement for the line.
+- The ribbon of a roadway of width `w` is the strip that reaches `w/2` to each
+  side of its centerline.
+- A roadway has the same kind of shape as its section. So the same code draws it,
+  whether it is set back or not.
 
 ## Junctions
 
-- Drawn at the ribbons' height and in their color → ribbons and junctions
-  meet edge to edge, no overlap.
-- Arcs in the outline are broken into pieces here, not in the layout.
-- Broken into triangles as `docs/road-tessellation.md` describes.
+- Junctions have the same height and color as the ribbons. The two meet edge to
+  edge, without overlapping.
+- The arcs in an outline are broken into short straights here, not in the layout.
+  The layout keeps the exact shapes.
 
 ## Limits
 
-Drawn wrong, never an error. Nothing here refuses an edit.
-
-- Arc radius under `w/2` → the inner edge doesn't exist → the ribbon folds
-  over itself.
+- The surface draws the layout as it is, even if the layout is wrong. That is
+  never an error here.
+- A roadway of negative length isn't drawn (`docs/road-layout.md`, Roadway).
 
 ## Relationship to other modules
 
-- Reads the layout; knows no setback or junction rules of its own.
-  - The layout is in meters, not pixels → the surface is rebuilt on an edit
-    and on nothing else.
-- A view of its own in `src/render/`, beside the wireframe
-  (`docs/rendering.md`), not an extension of it.
-  - Learns of edits from the version counter; the whole surface is rebuilt
-    when it changes.
-  - A layer under the network's lines.
-- Color: `EXISTING`, now an asphalt gray, shared with the wireframe.
-  - Zoomed in, the lines and nodes sink into the asphalt.
-  - Zoomed out, where 8 m is under a pixel, their fixed pixel size keeps the
-    network visible.
+- The surface reads the layout, and has no rules of its own for setbacks or
+  junctions.
+- It is a view of its own in `src/render/`, next to the wireframe
+  (`docs/rendering.md`) and not a part of it.
+  - The wireframe is switched off, because its lines would cover the dashed
+    centerline.
+- When the version of the network changes, the whole surface is built again.
+  Nothing else makes this necessary: the layout is in meters, not in pixels, so
+  zooming doesn't change it.
+- It is drawn below all lines, so they stay visible on it.
+- Its color is `EXISTING`, an asphalt gray.

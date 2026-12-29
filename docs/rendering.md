@@ -2,43 +2,59 @@
 
 ## Scope
 
-- Makes the road network visible, kept in step with the model as it is edited.
-- Not in scope: hit-testing, hover and selection highlights, previews of a
-  section being drawn. Those belong to the tool layer, even though they draw
-  into the same scene.
+- How the views of the road network follow the model while it is edited.
+- How the line of a section is turned into points that can be drawn.
+- The wireframe: a simple drawing of the network as lines and points.
+- Described elsewhere:
+  - the road surface: `docs/road-surface.md`
+  - highlights, and the preview of an edit: `docs/tools.md`. They are drawn in
+    the same scene, but they belong to the tools.
 
-## What it does
+## Following the model
 
-- Draws the whole network: every section along its shape, every node as a
-  point. A node shared by several sections is one point.
-- Straight → the line between its ends.
-- Arc → a run of short straight pieces, none further from the true arc than
-  a stated tolerance.
-  - The tolerance is in meters, not pixels → the drawing follows from the
-    network alone → rebuilt on an edit and on nothing else.
-- Biarc → its two pieces, each drawn as its own straight or arc, joined at
-  `J`.
-- Working out that shape is shared with anything else that draws a section.
-  - A tool marking a section gets the same positions at the same tolerance
-    → the mark follows the road instead of cutting across it.
-  - What a mark means, and when it is shown, stays the tool's.
-- Follows the model: any edit shows up without the editor saying what
-  changed. An unedited network costs nothing per frame.
-- Lines and points sit a hair above the ground plane → no z-fighting with
-  the reference grid.
-- Thickness is constant in screen space: zooming doesn't thicken the
-  network.
+- A view reads the road network and never edits it. Only the tools edit it.
+- The network has a version number that changes with every edit. A view
+  remembers the version it has drawn, compares it in every frame, and builds its
+  drawing again when the two differ.
+  - So the tools don't have to notify the views, and don't have to say what has
+    changed.
+  - There can be several views of the same network, and none of them has to know
+    about the others.
+  - While the network doesn't change, a view has almost nothing to do in a
+    frame.
+
+## The line of a section
+
+- A straight is drawn as one line between its ends.
+- An arc is drawn as a row of short straight pieces. None of them is further
+  from the true arc than a fixed tolerance.
+  - The tolerance is in meters and not in pixels, so the drawing depends only on
+    the network. It doesn't have to be built again when the user zooms.
+- A biarc is drawn as its two pieces, each as a straight or an arc, which meet
+  at the join `J` (`docs/road-network.md`).
+- Everything that draws such a line uses the same code and the same tolerance:
+  the wireframe, the lane overlay, and the preview of an edit.
+  - Otherwise a line drawn along a road could cut across its curves instead of
+    following them.
+
+## The wireframe
+
+- The wireframe is a debug view, and it is switched off at the moment. `main.ts`
+  doesn't add it to the scene.
+  - The road surface now shows the network. The lines of the wireframe would
+    cover its dashed centerline, so they are hidden in the view itself too.
+- It draws every section as a line and every node as a point. A node that
+  several sections share is one point.
+- The lines and points are slightly above the ground. At the same height, they
+  would flicker against the reference grid.
+- They have a constant size on the screen, so zooming in doesn't make them
+  thicker.
 
 ## Relationship to other modules
 
-- In `src/render/`. Reads the road network, never edits it; all mutation
-  goes through the editing tools.
-- The only layer that knows both the core model and Three.js → the core
-  stays free of Three.js.
-- Driven from `main.ts`, which owns the scene, camera and render loop.
-- Owns only its own scene objects and the GPU resources behind them, and
-  releases them when they are replaced.
-- Learns that the model changed from the version counter, not by being told:
-  - → the editing tools have no duty to notify a view
-  - → room for more than one view of the same network (road ribbons,
-    intersection markers), none of them an extension of this one
+- The views are in `src/render/`. They turn the data of the core into Three.js
+  objects, so the core doesn't have to know Three.js.
+- `main.ts` owns the scene and the render loop, and updates the views in every
+  frame.
+- A view owns only its own objects in the scene and the GPU resources behind
+  them. It releases these resources when it replaces them.

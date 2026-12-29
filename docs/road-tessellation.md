@@ -2,68 +2,74 @@
 
 ## Scope
 
-- How the road surface (`docs/road-surface.md`) breaks the layout's
-  outlines into triangles: roadways and junctions.
-- The layout says what ground a part covers; this says how it is cut up.
-- Each triangle carries the values its markings are drawn from
-  (`docs/road-markings.md`) → the triangles' shape decides where a marking
-  can land.
+- Describes how the road surface (`docs/road-surface.md`) cuts the outlines of
+  the layout into triangles. The layout says what ground a part covers, and this
+  says how that ground is cut up.
+- The markings are drawn from values that the triangles carry
+  (`docs/road-markings.md`). So the shape of the triangles decides where a
+  marking can be drawn correctly.
 
 ## Roadways
 
-- Cut into slices square to the road; two triangles between each pair of
-  neighboring slices.
-- Straight: a slice at each end → one quad.
-- Arc: both edges are circles around the arc's center, broken at the same
-  angles → a strip of quads, each symmetric about its middle.
-  - The outer edge sets how fine: at a given angle step it strays furthest
-    from its curve.
-- Biarc: each piece as its own straight or arc, with a slice at `J` shared
-  by both.
-  - Each arc's outer edge sets its own step → the two pieces' quads may
-    differ in size.
-- A slice's two ends keep their curbs all along the road → no twist, at a
-  biarc's `J` too.
-  - An S-shaped biarc bends both ways → ends named by inner and outer edge
-    would swap curbs at `J`.
+- A roadway is cut into slices, square to the road. Between every two neighboring
+  slices there is a quad, made of two triangles.
+- **Straight**: it has a slice at each end, so it is one quad.
+- **Arc**: both edges are circles around the center of the arc, and both are cut
+  at the same angles. So each quad is symmetric about its middle.
+  - The number of slices depends on the outer edge. With the same angle between
+    slices, that is the edge where the straight pieces are furthest from the real
+    curve.
+- **Biarc**: each of its two pieces is cut like a straight or an arc. They share
+  the slice at `J`.
+  - Each arc has its own number of slices, so the quads of the two pieces can
+    have different sizes.
+- The two ends of a slice stay on the same curbs all along the road. Otherwise
+  the ribbon would be twisted where they swap.
+  - This is why the ends aren't called inner and outer. In an S-shaped biarc,
+    those two swap sides at `J`.
 
 ![A straight roadway as one quad, an arc roadway as quads between slices along its radii, and an S-shaped biarc roadway as its two arcs' quads, sharing the slice at J](images/roadway-tessellation.svg)
 
 ## Junctions
 
-- Two parts:
-  - strip: along the whole outline, `d₀` deep → carries the edge line
-  - fill: the rest → carries no line
-- `d₀` past the edge line's inner side → the whole line lies in the strip.
+- A junction has two parts:
+  - The **strip** runs along the whole outline, and is `d₀` wide. The edge line is
+    drawn in it.
+  - The **fill** is the rest. No line is drawn in it.
+- `d₀` reaches further in than the edge line does, so the whole line is in the
+  strip.
 
 ![A junction as a thin strip along its outline, curb pieces and roadway ends colored apart, around an earcut fill](images/junction-tessellation.svg)
 
 ### Strip
 
-- Every outline corner moved in by `d₀`, along the bisector of the two lines
-  meeting there.
-  - At each end of a roadway's end, that line is the road's edge, not the
-    cut → the road's edge lines run straight on into the junction.
-- One quad per outline piece, between it and its moved copy.
-- Neighboring quads share the edge from a corner to its moved copy: the
-  bisector → their lines meet in a clean miter, at any corner.
-  - → the edge line is the outline moved in, exactly.
-- A piece shorter than its corners' miters → its moved copy runs backwards →
-  dropped: its neighbors' moved lines meet directly, and its quad becomes a
+- Every corner of the outline is moved inward along its bisector, until it is
+  `d₀` from both lines that meet there.
+  - At the end of a roadway, the line that counts is the edge of the road, not the
+    cut across it. So the edge lines of the road continue straight into the
+    junction.
+- Between each piece of the outline and its moved copy there is one quad.
+- Neighboring quads share the edge from a corner to its moved copy. That edge is
+  the bisector, so their lines meet cleanly at any corner. The edge line is then
+  exactly the outline, moved inward.
+- If a piece is too short, its moved copy would run backward. The copy is then
+  dropped: the moved lines of its neighbors meet directly, and the quad becomes a
   triangle.
-  - Only next to a corner where the outline turns inward, e.g. a narrower
-    road meeting a round join.
+  - This happens only next to a corner where the outline turns inward, for
+    example where a narrower road meets a round join.
 
 ### Fill
 
-- The moved outline, triangulated by Three.js's earcut.
-- Thin triangles allowed: no line is drawn there.
+- The moved outline is cut into triangles by earcut, the algorithm in Three.js.
+- These triangles can be very thin. That does no harm, because no line is drawn
+  in them.
 
 ### Not a fan from the node
 
-- A triangle draws its piece of line relative to its own base, where the
-  triangle is deep enough → the piece lands far from its base in a very
-  thin triangle.
-- Along an arc leg's inner edge the node sees the curb nearly edge-on →
-  very thin triangles → pieces of line land far from their chords and miss
-  their neighbors; further along, triangles flip and pave grass.
+- A simpler way would be a triangle from the node to each piece of the outline.
+  It was rejected, because it draws the edge line wrong:
+  - A triangle draws its piece of the line relative to its own base. If the
+    triangle is very thin, that piece ends up far from the base.
+  - Seen from the node, the inner curb of an arc is nearly edge-on, so the
+    triangles there are very thin. The pieces of the line then don't meet.
+  - Further along the arc, the triangles even flip, and cover grass.

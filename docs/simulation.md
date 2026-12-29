@@ -2,46 +2,62 @@
 
 ## Scope
 
-- Moves the world forward in time: one clock, stepping whatever registers
-  with it.
-- Knows nothing of what it steps: traffic is one component, any later one
-  registers the same way.
-- Out of scope: what a component does in a step, drawing, pausing, saving or
-  replaying a run.
+- Moving the world forward in time: one clock that steps everything that is
+  registered with it.
+- The clock doesn't know what it steps. Traffic is one example, and anything
+  added later is registered in the same way.
+- Not covered here: what a component does in a step, drawing, pausing, and
+  saving or replaying a run.
+
+## Words used here
+
+- **Step**: one small move forward in time. Every step is equally long.
+- **Component**: anything that the clock steps.
+- **Simulated time**: the time that has passed in the world, which is the number
+  of steps times the length of a step.
 
 ## Steps
 
-- Fixed: every step is `Δt = 1/60 s` of simulated time.
-  - → the same inputs give the same run, whatever the frame rate →
-    deterministic, testable with exact answers.
-- Real time is fed in once per frame; cutting it into steps is the clock's
-  job.
-  - Time too short for a whole step is carried over to the next frame.
-  - → over many frames, simulated time keeps up with real time; within one
-    frame it lags by less than a step.
-- At most 5 steps per frame; time beyond that is dropped.
-  - → a slow frame slows the simulation down, instead of making the next
-    frame slower still.
-  - The jump after the tab was hidden is already cut by the frame timer.
+- Every step has the same length:
+
+      Δt = 1/60 s
+
+  - If a step were as long as a frame, the result would depend on the frame
+    rate. With fixed steps, the same inputs always give the same run, so tests
+    can expect exact results.
+- In every frame, the clock is given the real time that has passed since the
+  last one, and runs as many whole steps as fit in it.
+  - Time that is too short for a whole step is carried over to the next frame.
+  - So simulated time keeps up with real time over many frames, and is never
+    behind by a whole step after a frame.
+- At most 5 steps run in one frame, which is `5·Δt = 1/12 s`. If there is time
+  left for more steps, it is dropped.
+  - So when frames are slow, the simulation slows down. Otherwise a slow frame
+    would need more steps in the next one, which would make that one even
+    slower.
+- When the browser tab was hidden, the clock doesn't get the long time that has
+  passed, because the frame timer already leaves it out.
 
 ## Components
 
-- Anything with `step(Δt)`, `Δt` in seconds.
-- Registered once, for the clock's lifetime.
-- Each step runs every component, in the order they were registered.
-  - → a component can rely on those registered before it having stepped.
+- A component has one function, `step(Δt)`, where `Δt` is in seconds.
+- It is registered once, and stays registered as long as the clock exists.
+- Every step runs all components, in the order in which they were registered.
+  - So a component can rely on the ones registered before it having already made
+    the same step.
 
 ## Drawing
 
-- Views read component state every frame, after the steps; the clock tells
-  them nothing.
-  - As every view reads the network (`docs/rendering.md`).
-- Drawn as of the latest step → up to one step behind real time; no
-  smoothing between steps.
+- The views read the state of the components in every frame, after the steps. The
+  clock doesn't notify them.
+  - Views read the road network in the same way (`docs/rendering.md`).
+- The world is drawn as it is after the latest step, with no smoothing between
+  steps. So the picture can be up to one step behind real time.
 
 ## Relationship to other modules
 
-- In `src/core/simulation/`, apart from the other core layers: imports none
-  of them, none imports it.
-- Never reads a clock itself: real time is passed in → tests feed it by hand.
-- Fed from `main.ts`'s render loop.
+- The clock is in `src/core/simulation/`, apart from the other core layers. It
+  imports none of them, and none of them imports it.
+- It never reads the time itself. The time is passed in, so a test can give it
+  any time it needs.
+- The render loop in `main.ts` passes the time in.

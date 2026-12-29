@@ -2,232 +2,268 @@
 
 ## Scope
 
-- Paint on the road surface (`docs/road-surface.md`): a solid line along
-  each curb, lane marks set by the road's lanes each way, zebra crossings and
-  turn arrows at junctions.
+- Describes the paint on the road surface (`docs/road-surface.md`):
+  - an **edge line** along every curb
+  - **lane marks**, which depend on the number of lanes
+  - **crossings** (zebra crossings) and **turn arrows** at junctions.
+- Every marking is white.
 - Out of scope: stop lines.
 
-## Markings
+## Symbols
 
-`w` is the road width, `ℓ` a line's width.
+- `w`: the width of the road.
+- `ℓ`: the width of a line.
+- `e`: the distance from the curb to the edge line.
+- `v`: the width of a lane (`docs/lanes.md`).
+- `D`: the depth of a crossing, along the road.
+- `A`: the length of a turn arrow.
+- `g`: the gap between a turn arrow and the crossing ahead of it.
 
-- Edge line: solid, set in `e` from the curb.
-  - The inset keeps the line off the mesh edge.
-- Along every curb: both sides of every roadway, and on through junctions.
-- Lane marks: by the lanes each way in the section's road profile.
-  Roadways only → they stop at junctions.
-- One color for every marking: white.
+![A roadway's end at a junction, to scale: edge lines e in from the curb, centerline dashes with period P′ and half a gap at the end, and a crossing D deep with bars across W](images/road-markings.svg)
+
+## Edge lines
+
+- An edge line is solid. It runs along every curb: on both sides of every roadway,
+  and through the junctions.
+- It is a distance `e` away from the curb, so that it isn't cut off by the edge of
+  the mesh.
 
 ## Lane marks
 
-`v` is the inner lane width: a constant, in meters, line center to line
-center.
-
-- 1 lane each way: dashed centerline.
-- 2 lanes each way: solid centerline, and a dashed divider `v` out on each
-  side.
-  - Every lane is `v` wide (`docs/lanes.md`) → divider `i` at `i · v` from
-    the centerline.
-    - The rest of the width is room at the curb, not a lane, e.g. for
-      parking. No line between it and the outer lane.
-- More: no lane marks → edge lines and crossings only.
+- The lane marks of a roadway depend on the number of lanes each way in its road
+  profile. Junctions have none.
+- **1 lane each way**: a dashed centerline.
+- **2 lanes each way**: a solid centerline, and a dashed divider on each side of
+  it.
+  - Every lane is `v` wide, so divider `i` is `i·v` from the centerline. This is
+    measured between the middles of the lines.
+  - The rest of the width, at the curb, isn't a lane but room for parking, for
+    example. There is no line between it and the outer lane.
+- **More lanes**: no lane marks, only edge lines and crossings.
 
 ## Fitted pattern
 
-A mark and a gap, repeated over a stretch. `L` the stretch's length, `P`
-the period (mark + gap).
-
-- A whole number of periods, stretched to fit exactly:
+- A fitted pattern is a mark and a gap, repeated along a stretch. It is stretched
+  a little, so that a whole number of periods fits exactly.
+- `L` is the length of the stretch, and `P` the wanted period (a mark and a gap).
+  The number of periods `n` and the real period `P'` are:
 
       n  = round(L / P)
       P' = L / n
 
-- The mark is centered in each period → half a gap at each end.
-- `n = 0` → no marks.
-- `P'` is within `1 / 2n` of `P`.
+- The more periods there are, the closer `P'` is to `P`:
+
+      |P'/P − 1| ≤ 1/(2n)
+
+- The mark is in the middle of its period, so there is half a gap at each end of
+  the stretch.
+- If `n = 0`, the stretch is too short, and there are no marks.
 
 ## Dash pattern
 
-A fitted pattern along a dashed lane mark. `δ` the dash's share of a period.
-
-- `L`: the roadway's length, less its crossings.
-- The same along every dashed mark of a roadway → its dividers' dashes are
-  side by side.
-- The dash is a share of the period → stretches with it.
-- Half a gap at each end:
-  - → two roadways meeting at a 180° join: the two half gaps make one gap →
-    the pattern carries on across the node.
-  - → at a junction or a crossing: half a gap before it.
+- The dashes of a lane mark are a fitted pattern along the roadway. `L` is the
+  length of the roadway without its crossings.
+- A dash is a fixed share `δ` of the period, so it is stretched with it.
+- All dashed marks of a roadway use the same pattern, so the dashes of its
+  dividers are side by side.
+- The half gap at each end has two effects:
+  - Where two roadways meet in a straight line, the two halves make one gap. So
+    the pattern continues across the node.
+  - Before a junction or a crossing, there is half a gap.
 
 ## Junction ends
 
-A roadway's end where it meets a junction: 3 or more sections meet at its
-node.
-
-- Each gets a crossing and turn arrows (below), one after the other, where
-  the roadway has room for them.
-  - Per end → a roadway has them at either end, both or neither.
-  - None at a dead end or a join of two.
+- A **junction end** is an end of a roadway at a node where 3 or more sections
+  meet. A dead end isn't one, and neither is a node where only two roads meet.
+- Every junction end has a crossing and turn arrows, one after the other, if the
+  roadway is long enough for them.
+- This is decided for each end, so a roadway can have them at both ends, at one,
+  or at none.
 
 ## Crossings
 
-A zebra crossing at a junction end.
+- A crossing starts exactly at the end of the roadway, and is `D` deep.
+- There are no lane marks on it.
+- A roadway shorter than `2D` has no crossings. Otherwise two crossings could
+  overlap.
+- The bars of a crossing run along the road. They are a fitted pattern across the
+  road, between the two edge lines. The length of that stretch is:
 
-- `D` deep along the road, starting right at the roadway's end.
-- No lane marks on it.
-- A roadway under `2D` long has none → two crossings never overlap.
-- Bars run along the road: a fitted pattern across it, between the edge
-  lines → `L = W = w − 2(e + ℓ)`.
-  - A bar is half its period.
+      W = w − 2(e + ℓ)
 
-![A roadway's end at a junction, to scale: edge lines e in from the curb, centerline dashes with period P′ and half a gap at the end, and a crossing D deep with bars across W](images/road-markings.svg)
+- A bar is half of its period, so the bars are as wide as the gaps.
 
 ## Turn arrows
 
-An arrow in a lane at a junction end: the turns the lane can take there.
-`A` is its length, `g` its gap to the crossing ahead.
+- A turn arrow shows which turns a lane can take at the junction ahead.
+- Every lane that runs into a junction end has one. Every road is two-way, so
+  every junction end has such lanes.
+- The arrow shows the turns of the connections that leave its lane
+  (`docs/lanes.md`): any of left, straight and right. That gives 7 different
+  arrows.
+  - An arrow is never empty, because every lane at a junction has a connection.
+  - It never shows a U-turn, because a junction has none.
 
-- In every lane running into a junction end.
-  - Every road is two-way → every junction end has lanes running in.
-- A roadway under `2D + 2g + A` long has none: room for both crossings and
-  the arrows at both ends.
-  - Its two ends' arrows lie in opposite lanes → side by side → one `A`.
-  - → an arrow stays `g` clear of both crossings, and is never without the
-    crossing ahead.
-- Shows the turns of the connections leaving its lane's exit
-  (`docs/lanes.md`): any of left, straight, right → 7 arrows.
-  - Never none: a junction leaves no lane dead.
-  - Never a U-turn: a junction has none.
-- Tip `g` back from the crossing, `A` long behind it.
-- Square to the road, as the crossing's edge: the roadway's centerline cut
-  back `D + g` at that end, then moved sideways as its lane is → the tip.
-  - → exact on arcs and biarcs.
-- Centered in its lane, narrower than it → clear of the lane marks → the
-  dash pattern is unchanged.
+### Where they are
+
+- The tip of the arrow is `g` before the crossing, and the arrow is `A` long.
+- A roadway shorter than this has no turn arrows:
+
+      2D + 2g + A
+
+  - This leaves room for both crossings, and for the arrows at both ends. The
+    arrows of the two ends are in opposite lanes, so they can be side by side,
+    and `A` counts only once.
+  - So an arrow always has a crossing ahead of it, and stays `g` away from both
+    crossings.
+- The arrows of neighboring lanes are on a line square to the road, like the edge
+  of the crossing. To find the tip, take the centerline of the roadway at `D + g`
+  from its end, and go sideways from there to the lane.
+  - This is exact on arcs and biarcs too.
+- An arrow is in the middle of its lane, and narrower than the lane. So it never
+  touches the lane marks, and the dashes don't have to make room for it.
 
 ### Shape
 
 ![Four lanes, each with an arrow: straight; right, the shaft curving into a head pointing right; straight with a branch to the right; straight with a branch to each side. Dashed: the envelope each arrow fits in, A long](images/turn-arrows.svg)
 
-- A shaft, narrowing from the tail, and a head per turn.
-- Long along the road, as road arrows are: read at a low angle.
-- Straight: a head on the shaft's end.
-- Turn head: the straight head turned 90° → long along the road, short the
-  way it points.
-- Turns only: the shaft's end curves into a turn head per turn.
-- With straight: each turn a branch, leaving the shaft partway up already
-  angled off it, into a smaller turn head.
-- Left: right mirrored.
+- An arrow has a shaft that gets narrower from its tail, and a head for each turn.
+- It is long along the road, like real road arrows, because drivers see it at a
+  low angle.
+- **Straight**: a head at the end of the shaft.
+- **Turns only**: the end of the shaft curves into a head for each turn. That head
+  is the straight one, turned by 90°. So it is long along the road, and short in
+  the direction it points.
+- **Straight and turns**: each turn is a branch with a smaller head. It leaves the
+  shaft partway up, already at an angle.
+- A left turn is a right turn mirrored.
 
 ### Drawn as meshes
 
-- Not in the surface shader: a shape of its own, no pattern along the road.
-- One mesh per arrow shape, drawn once per arrow (instanced).
-- At the surface's height, drawn over it by a depth offset, not a height →
-  holds for a tilted camera.
-- Takes its roadway's state (`docs/part-states.md`).
+- Turn arrows are not drawn by the shader of the surface, because they are single
+  shapes, not a pattern along the road.
+- There is one mesh for each kind of arrow, and it is drawn once for each arrow of
+  that kind (instancing).
+- The arrows have the same height as the surface. A depth offset draws them on top
+  of it. A small difference in height wouldn't work when the camera is tilted.
+- An arrow shows the state of its roadway (`docs/part-states.md`).
 
 ## Drawn in the shader
 
-Markings other than turn arrows are not geometry of their own: the fragment
-shader colors each pixel of the surface from values its vertices carry,
-interpolated across each triangle.
+- All other markings have no geometry of their own. The fragment shader decides
+  the color of every pixel of the surface, from values that the vertices carry.
+  Between the vertices, these values are interpolated.
 
-- Every vertex carries where it is on its road:
-  - `side`: `±1`, which edge of the roadway it is on.
-  - `halfWidth`: `w/2`, the same at every vertex of a roadway.
-  - → `u = side · halfWidth`, worked out in the vertex shader: signed
-    distance from the centerline, interpolated for each pixel.
-    - Width only in `halfWidth` → a width that varies by road needs no
-      change.
-  - `t = (s − c) / P'`: distance along the dashed stretch, in dash periods.
-    `s` is measured from the roadway's start, `c` is `D` with a crossing
-    there, else 0.
-  - `k = (u + W/2) / P'`: distance across, from the inner edge of the edge
-    line, in bar periods.
-    - Linear in `u` → interpolates exactly, like `u`.
-  - `a`, `b`: distance from the start, and from the end, where that end has
-    a crossing. Far (over `D`) where it has none.
-  - A junction's vertices: `a`, `b` far.
+### What the vertices carry
 
-- A pixel is marked where:
+- `side`: which edge of the roadway the vertex is on, `+1` or `−1`.
+- `halfWidth`: `w/2`, the same for all vertices of a roadway. The width is only in
+  this value, so roads can have different widths.
+- `t`: the distance along the dashed stretch, in dash periods. `s` is the distance
+  from the start of the roadway, and `c` is `D` if there is a crossing at the
+  start, and otherwise 0:
 
-      edge line:        e < halfWidth − |u| < e + ℓ
-      on a crossing:    min(a, b) < D
-      dashed:           |fract(t) − 0.5| < δ/2
-      crossing bar:     on a crossing  and  |fract(k) − 0.5| < 1/4
-                        and  halfWidth − |u| > e + ℓ
+      t = (s − c) / P'
 
-  and by lane marking, never on a crossing:
+- `k`: the distance across the road from the inner side of an edge line, in bar
+  periods:
 
-      1 lane:   centerline dash   |u| < ℓ/2  and  dashed
-      2 lanes:  centerline        |u| < ℓ/2
-                divider dash      ||u| − v| < ℓ/2  and  dashed
+      k = (u + W/2) / P'
 
-- `t` and `k` already include the roadway's own `P'`, `a` and `b` its
-  crossings → nothing per roadway is left for the shader but its lane
-  marking.
+- `a`, `b`: the distances from the start and from the end of the roadway. If there
+  is no crossing at that end, the value is very large. In a junction, both are
+  very large.
+
+The vertex shader works out one more value, the signed distance from the
+centerline:
+
+    u = side · halfWidth
+
+- `k` depends linearly on `u`, so both are interpolated exactly.
+
+### Which pixels are painted
+
+    edge line:        e < halfWidth − |u| < e + ℓ
+    on a crossing:    min(a, b) < D
+    dashed:           |fract(t) − 0.5| < δ/2
+    crossing bar:     on a crossing  and  |fract(k) − 0.5| < 1/4
+                      and  halfWidth − |u| > e + ℓ
+
+The lane marks depend on the number of lanes, and are never on a crossing:
+
+    1 lane:   centerline dash   |u| < ℓ/2  and  dashed
+    2 lanes:  centerline        |u| < ℓ/2
+              divider dash      ||u| − v| < ℓ/2  and  dashed
+
+- The period `P'` of a roadway is already in `t` and `k`, and its crossings are in
+  `a` and `b`. So the only thing the shader has to know about a roadway is which
+  lane marks it has.
 
 ## A program per lane marking
 
-- One fragment shader per lane marking. The lane marks are its own; edge
-  lines, crossings and part states are code they share.
-  - Not one shader branching on the lane count: every new marking (one-way
-    roads, parking) would add a branch to it.
-- Profiles marked alike share a program → and a mesh.
-- Every marking's roadways carry the same vertex values → one tessellation,
-  one vertex shader.
-- Junctions: the program with no lane marks.
+- There is one fragment shader for each kind of lane marks. Edge lines, crossings
+  and part states are code that they share.
+  - One shader for all of them would need a new branch for every new kind of road,
+    like one-way roads or parking.
+- Road profiles with the same marks share a shader, and so also a mesh.
+- The vertices carry the same values for every kind of marks. So there is only one
+  tessellation and one vertex shader.
+- Junctions use the shader without lane marks.
 
 ## Follows the chords, not the arc
 
-- Values are linear inside a triangle → `u = const` is a straight line
-  there.
-- A roadway quad on an arc is an isosceles trapezoid → its two chords are
-  parallel → the lines of constant `u` run parallel to them, and meet across
-  the diagonal without a kink.
-  - → a line keeps its distance from the drawn edge exactly.
-  - Measured against the true arc instead, it would drift from the drawn
-    edge by the sag, up to the tessellation's tolerance.
-- Costs, both far under a millimeter at the tessellation's tolerance:
-  - the chords are `w·cos(α/2)` apart, `α` the angle a quad covers → the
-    lines are thinner by `cos(α/2)`
-  - a dash end inside a quad is cut slightly slanted
+- An arc is drawn as a row of quads, so its edges are short straights (chords), not
+  a real curve. The markings follow these chords.
+- Values are linear inside a triangle, so a line of constant `u` is straight there.
+  A quad on an arc is a symmetric trapezoid, so its two chords are parallel, and
+  the lines of constant `u` are parallel to them. They have no kink at the
+  diagonal of the quad.
+- So a line always keeps exactly the same distance from the edge that is drawn.
+  - If it followed the real arc instead, its distance from the drawn edge would
+    change, by up to the tolerance of the tessellation.
+- This has two costs. Both are far under a millimeter:
+  - The lines are thinner by a factor `cos(α/2)`, where `α` is the angle that one
+    quad covers. The reason is that the two chords are only `w·cos(α/2)` apart.
+  - The end of a dash inside a quad is slightly slanted.
 
 ## Through junctions
 
-- A junction is drawn as a strip of quads along its outline, `d₀` deep, plus
-  a fill (`docs/road-tessellation.md`).
-- Each strip quad is drawn as a slice of a road: its vertices carry `side`
-  and `halfWidth` like a roadway's → the same edge line rule.
-- By what its outline piece `ab` borders:
-  - a roadway's end → `side · halfWidth` is the distance across that
-    road, as if it went on past the cut → the road's edge lines cross the
-    cut unbroken and meet the curb's lines at the corners
-  - curb → a road whose centerline is the piece moved in by `d₀`:
+- A junction is drawn as a strip of quads along its outline, `d₀` wide, and a fill
+  (`docs/road-tessellation.md`).
+- Each quad of the strip is drawn as if it were a slice of a road. Its vertices
+  carry `side` and `halfWidth`, like those of a roadway, so the same rule draws the
+  edge line. The values depend on what the outline piece `ab` borders:
+  - **The end of a roadway**: `side · halfWidth` is the distance across that road,
+    as if the road continued. So its edge lines cross the border without a break,
+    and meet the lines along the curbs at the corners.
+  - **A curb**: the quad is half of a road whose centerline is the piece moved
+    inward by `d₀`:
 
-        halfWidth = d₀,  side = 1 on ab,  0 on the moved piece
+        halfWidth = d₀
+        side      = 1 on ab, 0 on the moved piece
 
-    - arcs → one quad per chord → follows the chords, as a roadway does
-- `halfWidth` is the same at all vertices of a quad → `u` is a distance in
-  meters → `fwidth(u)` still measures a pixel.
-- Fill: `side = 0`, `halfWidth = d₀` → `halfWidth − |u| = d₀` everywhere →
-  no line.
-  - `u` constant → `fwidth(u) = 0`, as `fwidth(k)` on every junction →
-    `ramp` takes a pixel as at least `10⁻⁶` wide → a sharp step.
-    - Not divided by 0: WGSL leaves `x / 0` undefined.
+    - An arc has one quad for each chord, so its line follows the chords, as on a
+      roadway.
+- `halfWidth` is the same at all vertices of a quad, so `u` is still a distance in
+  meters. So `fwidth(u)` still gives the size of a pixel.
+- In the fill, `side = 0` and `halfWidth = d₀`. So `halfWidth − |u|` is `d₀`
+  everywhere, and there is no line.
+  - `u` doesn't change there, so `fwidth(u)` is 0. The same is true for `fwidth(k)`
+    in every junction. In WGSL the result of `x / 0` is undefined, so the shader
+    never takes a pixel to be smaller than `10⁻⁶`.
 
 ## Zoom
 
-- A line's edge is smoothed over one pixel.
-- A line thinner than a pixel fades out instead of flickering.
+- The edge of a line is smoothed over one pixel.
+- A line that is thinner than a pixel fades out. Otherwise it would flicker.
 
 ## Relationship to other modules
 
-- Drawn by the road surface, in its own meshes, in `src/render/`: one per
-  lane marking for the roadways, one for the junctions.
-- The dash pattern is worked out in `src/core/layout/`, from the roadway's
-  length.
-- Turn arrows are placed in `src/core/lanes/`, from the lane graph's
-  connections, and drawn in `src/render/`, beside the road surface.
-  - `g` and `A` live in `src/core/layout/`: the crossing rule needs them.
+- The road surface draws the markings in its own meshes, in `src/render/`. There is
+  one mesh for each kind of lane marks, and one for the junctions.
+- The dash pattern is worked out in `src/core/layout/`, from the length of the
+  roadway.
+- Turn arrows are placed in `src/core/lanes/`, from the connections of the lane
+  graph. They are drawn in `src/render/`, next to the road surface.
+  - `g` and `A` are in `src/core/layout/`, because they decide whether a roadway is
+    long enough for arrows.

@@ -2,77 +2,84 @@
 
 ## Scope
 
-- The ground covered by any of several shapes, as one outline.
-- Built for junctions, whose ground is put together from overlapping shapes
-  (`docs/road-layout.md`).
-- Pure geometry: knows nothing of roads.
+- Takes several shapes, and gives the ground that any of them covers as one
+  outline.
+- It is made for junctions, whose ground is put together from overlapping shapes
+  (`docs/road-layout.md`, Three or more roads).
+- It is pure geometry, and knows nothing about roads.
 
 ## Rings
 
 ![Four panels on three rings A, B and C. 1: the rings, each running counterclockwise; B overlaps A and shares part of its bottom edge, C sits left of A and shares its left edge. 2: the points where the pieces are cut. 3: which parts are kept and which dropped. 4: the chained result](images/ring-union.svg)
 
-- **Ring**: a closed line around an area, given as a list of pieces.
-- **Piece**: where it ends, and how it gets there from the piece before:
-  - straight, or round an arc through a given point (its `via`)
-  - no start of its own: it starts where the piece before ends, the first
-    where the last ends → a ring is always closed
-- Runs counterclockwise: walking along it, the area is on the left.
-- Doesn't cross itself.
-- Each piece carries a **tag**: what it borders. The union carries tags
-  through without reading them.
-  - A junction's outline is a ring; its tags say curb or roadway end
-    (`docs/road-layout.md`, Outline).
+- A **ring** is a closed line around an area, given as a list of pieces.
+- A **piece** says where it ends, and how it gets there: straight, or along an arc
+  through a given point (its `via`).
+  - It doesn't say where it starts, because that is always the end of the piece
+    before it. The first piece starts at the end of the last one. So a ring is
+    always closed.
+- A ring runs counterclockwise, so the area is on the left when you walk along it.
+- A ring doesn't cross itself.
+- Every piece has a **tag** that says what it borders. The union passes tags on,
+  and never looks at what they mean.
+  - The outline of a junction, for example, is a ring whose tags say curb or
+    roadway end (`docs/road-layout.md`, Outline).
 
 ## The union
 
-- One ring around the ground that at least one input ring covers.
-- Every piece of it is part of an input piece:
-  - with that piece's tag
-  - arcs stay arcs: part of an arc is an arc on the same circle, never
-    chords
-  - except an arc within `SAME_POINT_METERS` of its chord: straight at that
-    tolerance, and taken as straight
-    - a circle through three points so nearly in line is fitted poorly →
-      two copies of one curb would come out as different circles, crossing
-      each other at random places along it
-- Where two rings share a stretch, the caller's merge rule picks its tag.
-- Only the outer ring:
-  - a hole, enclosed but covered by no ring → comes back covered, and is
-    logged
-  - ground in separate pieces → logged, and only one comes back
-- Same place: within `SAME_POINT_METERS`, as everywhere in the geometry.
+- The result is one ring around all the ground that at least one of the input
+  rings covers.
+- Every piece of it is a part of an input piece, and has the tag of that piece.
+- Where two rings share a stretch, the caller's merge rule chooses the tag.
+- An arc stays an arc on the same circle, and is never broken into straights.
+  - The exception is an arc that is nowhere further than `SAME_POINT_METERS` from
+    the straight between its ends. It is treated as that straight.
+  - The circle through three points that are nearly in line isn't accurate. Two
+    copies of the same curb would become two different circles, and would cross
+    each other at random places.
+- Two points within `SAME_POINT_METERS` are the same place, as everywhere in the
+  geometry.
+- The result has only one outer ring. If that isn't enough, it is logged:
+  - A hole that no ring covers is filled.
+  - If the ground is in separate pieces, only the largest one is returned.
 
 ## How
 
-Three steps; the picture follows them on rings `A`, `B`, `C`.
+The picture above shows these steps for the rings `A`, `B` and `C`.
 
-1. **Split** each piece wherever a piece of another ring crosses it or ends
-   on it.
-   - ends too, not just crossings → a stretch two rings share comes out as
-     the same part in both
-   - an arc is cut into arcs: same circle, `via` halfway along each part
-2. **Keep or drop** each part:
-   - another ring has the same part (same ends, same middle) → a shared
-     stretch:
-     - both run the same way → both areas on the same side → outline: keep
-       one
-     - opposite ways → the two areas meet there → a seam: drop both
-     - direction tells the side because every ring runs counterclockwise,
-       area on the left
-     - the same part, not just one nearby: a short part beside a crossing
-       runs close to the other ring without sharing it
-   - otherwise, by its middle point: inside another ring → drop, outside
-     every other ring → keep
-3. **Chain** the kept parts end to end, from any one round to it again.
-   - each kept part ends where exactly one other starts
-   - except where two rings only touch at a point: take the part that turns
-     furthest right → stays on the outside
+1. **Split.** Each piece is cut wherever a piece of another ring crosses it or
+   ends on it.
+   - Ends are needed too, not only crossings. Without them, a stretch that two
+     rings share wouldn't give the same part in both.
+   - An arc is cut into arcs on the same circle, each with its `via` in the
+     middle.
+2. **Keep or drop.** Each part is compared with every other ring:
+   - If the other ring has the same part, the two rings share this stretch. Every
+     ring runs counterclockwise, so the direction says on which side the areas
+     are:
+     - Same direction: both areas are on the same side, so this is part of the
+       outline. One of the two parts is kept.
+     - Opposite directions: the two areas meet here, so this is a seam between
+       them. Both parts are dropped.
+   - Two parts are the same only if their ends and their middles are the same. It
+     isn't enough that they are close, because next to a crossing, a short part
+     is always close to the other ring.
+   - Otherwise the middle of the part decides: it is dropped if it is inside
+     another ring, and kept if it is outside all of them.
+3. **Chain.** Starting from any part, the kept parts are put one after the other,
+   until the ring is closed.
+   - Normally, exactly one part starts where another one ends.
+   - If two rings only touch at a point, several parts start there. The one that
+     turns furthest to the right is used, because it stays on the outside.
 
-- Inside: counted along a ray, even–odd, each arc by its true circle —
-  as picking a junction does.
-- Every piece is tested against every other: a junction has only a handful.
+- Whether a point is inside a ring is decided by counting how often a ray from it
+  crosses the ring (the even–odd rule). Arcs count with their real circle.
+  Picking a junction with the cursor works the same way.
+- Every piece is compared with every other one. That is fast enough, because a
+  junction has only a few.
 
 ## Relationship to other modules
 
-- In `src/core/geometry/`: no network, no layout, no Three.js.
-- The caller builds the rings and supplies the merge rule.
+- The ring union is in `src/core/geometry/`. It doesn't use the network, the
+  layout or Three.js.
+- The caller makes the rings, and provides the merge rule.

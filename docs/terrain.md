@@ -2,25 +2,28 @@
 
 ## Scope
 
-- The ground the world stands on: how far it reaches, and how it looks.
+- The ground that the world stands on: how far it reaches, and how it looks.
 
 ## The terrain
 
-- A square, 16 km on a side, centered on the origin.
-  - A world has a size → positions on it stay precise in 32-bit floats:
-    about 1 mm at the edge.
-- Flat, at height zero.
+- It is a square, 16 km on each side, with the origin at its center.
+  - The size is limited because the graphics card stores positions as 32-bit
+    floats, which get less precise further from the origin. At the edge of the
+    terrain they are still precise to about 1 mm.
+- It is flat, at height zero.
 
 ## Drawing
 
-- One flat color
-- Lit like the road, and takes the cars' shadows (`docs/lighting.md`).
-- Under everything drawn on the ground, the reference grid included.
+- The terrain has one flat color.
+- It is lit in the same way as the road, and the shadows of the cars fall on it
+  (`docs/lighting.md`).
+- It is drawn below everything else on the ground, including the reference grid.
 
 ## Relationship to other modules
 
-- Its size: `src/core/terrain/`, the layer above `geometry/`. Knows
-  nothing of the network.
-- Drawn by `src/render/`, added to the scene by `main.ts`.
-- Keeps the camera over it: `main.ts` gives the controls the terrain's
-  clamp (`docs/camera-controls.md`).
+- Its size is defined in `src/core/terrain/`, the layer after `geometry/`. This
+  layer knows nothing of the road network.
+- `src/render/` draws it, and `main.ts` adds it to the scene.
+- The camera has to stay over the terrain. For this, `main.ts` gives the camera
+  controls a function that moves a point to the nearest point on the terrain
+  (`docs/camera-controls.md`).
