@@ -9,11 +9,10 @@
 - Cars drive the lane graph (`docs/lanes.md`): lanes along roadways,
   connections across junctions.
 - What a car is: `docs/vehicle.md`. How fast it drives: `docs/driving.md`.
-- Out of scope for now: lane changes, junction rules.
-  - Paths that cross: the cars drive through each other.
-  - Paths that merge, two connections into one lane: the cars see each other
-    only once both are in the lane.
-  - Both are conflicts between connections, for junction rules.
+- When a car may drive into a junction: `docs/junction-control.md`.
+  - Where only two roads meet, there are no lights. If two lanes merge into
+    one there, the cars see each other only once both are in that lane.
+- Out of scope for now: lane changes.
 
 ## Lane route
 
@@ -78,7 +77,7 @@
 ## Moving
 
 - Each step: the speed first (`docs/driving.md`), then `s += v·Δt`, at most
-  to the car ahead, then the rear axle.
+  to the car ahead or to a red light, then the rear axle.
 - Past its line's end → the rest carried into the next line, as many lines
   as it takes.
   - → a line shorter than one step is passed whole.
@@ -111,8 +110,8 @@
   - else none.
 - The gap: from its front bumper to that car's rear bumper, compared on the
   part it was found on.
-- Each step: every car's gap first, as the cars are at the start of the
-  step; then every car moves.
+- Each step: the lights first (`docs/junction-control.md`), then every car's
+  gap, as the cars are at the start of the step; then every car moves.
   - → the result doesn't depend on the order the cars are kept in.
   - Cars only move forward → a gap only grows during the step.
 
@@ -127,6 +126,13 @@
     uniform along it → spread evenly per meter of road.
   - No route (parts that don't connect) → no car; tried again next step.
   - Start and goal at one place → a path of no lines → no car, the same way.
+- Starts with its whole body on its lane, never in a junction: a start too
+  close to an end of the lane is moved away from it.
+  - Its rear bumper: no further back than the lane's entry.
+  - Its front bumper: `s0` before the lane's exit, where a car stops for a
+    red light.
+  - The lane too short for that, or the goal no longer ahead → no car, the
+    same way.
 - Enters only where there is room:
   - ahead: a gap of at least `s0`; it starts at rest.
   - behind: every car that could run into it can still stop at `b`:
@@ -149,6 +155,8 @@
 - The network changed → every car removed, driving or waiting; spawning
   fills back up.
   - → no car on a section that is gone or has changed shape.
+  - Removed at the start of the next step, before the lights change: the
+    lights only know the lanes of the new network.
   - Carrying a car's place over onto the new network would need a mapping
     between the two: not needed for cars that are only a display.
 
@@ -169,7 +177,7 @@
 - In `src/core/traffic/`, after `routing/`: reads the network and the lane
   graph, and finds routes, through their public API.
 - Two simulation components (`docs/simulation.md`), in this order:
-  - traffic: the cars and their queues, moving, removing those arrived or
-    out of date
+  - traffic: the lights, the cars and their queues, moving, removing those
+    arrived or out of date
   - spawning: filling back up to `N`, letting waiting cars in
 - `src/render/` draws the cars.

@@ -9,8 +9,9 @@
 - The network stays the graph a route is found on; the lane graph is what
   is driven along it.
 - Originating from brainstorming idea: `docs/ideas/lanes.md`.
-- Out of scope: cars, conflicts between paths, routing, crossings, lanes set
-  by the player.
+- Which connections conflict with each other.
+- Out of scope: cars, which of them goes first at a conflict
+  (`docs/junction-control.md`), routing, crossings, lanes set by the player.
 
 ## Lanes
 
@@ -90,8 +91,7 @@
   - Order kept → a pair's connections never cross, whatever the turn.
   - From one road, different turns' connections never cross either
     (Junction, below).
-  - From different roads they may cross: left to conflict handling and
-    traffic lights.
+  - Connections from different roads may cross (Conflicts, below).
 - Spread: the side with more lanes spread evenly over the other, in order →
   each of its lanes in exactly one connection.
   - A middle exactly on a border → toward the curb: 3 into 2 →
@@ -164,8 +164,8 @@
 ![Six panels, each a small network laid out by the project's code. 1: lane ends set far back by two roads at sharp angles; one curve from exit to entry cuts across the inside corner C, off the road, while straight on, a turn near K and straight on stays on it. 2: the turn close up: tangent to both lane lines, T before and after K, its center M, R − c from M to C. 3: a cross: from S, left round the far corner, right round the near one, and straight on. 4: a turn past a road: the corners on its inside, the side road's mouth between them. 5: two lanes turning side by side, lane 2 being lane 3's turn moved by v round the same M. 6: two lanes into one, lane lines parallel, no corner: lane 2 merges in a biarc](images/lane-connection-shape.svg)
 
 - Straights and circle arcs, end to end: `ConnectionLine`, a list of pieces.
-  - → shapes the geometry already measures exactly → where two paths
-    conflict can be found exactly, later.
+  - → shapes the geometry already measures exactly → whether two connections
+    meet can be found exactly (Conflicts, below).
 - Heading continuous at both ends and at every join; curvature may jump.
 - `h`: the incoming lane's heading at its exit; `e`: the outgoing lane's at
   its entry.
@@ -236,6 +236,22 @@
   from the inside of the turn.
   - The outside of a turn is not checked.
 
+### Conflicts
+
+![A cross of four one-lane roads, three times. Left: going straight on from W to E conflicts with six connections that cross it or end in the same lane; three others are free. Middle: the four right turns, none in conflict. Right, closer: two opposite left turns, 0.3 m apart in the middle, which never meet](images/lane-conflicts.svg)
+
+- Two connections at a node conflict if their centerlines meet: they cross,
+  or they end in the same lane.
+- Two connections that start from the same lane never conflict, because
+  their cars drive one behind the other.
+- A conflict is a yes or no for the two whole connections. Where along them
+  they meet is not kept.
+- Connections that come close without meeting don't conflict, even if two
+  cars don't fit side by side there.
+  - These are nearly always two opposite left turns. Their cars can go at
+    the same time, and may drive through each other.
+- What junctions do about conflicts: `docs/junction-control.md`.
+
 ## Identity
 
 - Lane: `(section, ±i)`.
@@ -263,7 +279,7 @@
 ## `LaneGraph`
 
 - One object answers for the whole lane graph: the lanes along a section,
-  the connections at a node.
+  the connections at a node, and which others a connection conflicts with.
 - A part is worked out the first time it is asked for, then kept; all is
   dropped when the network's version changes → as `RoadLayout`
   (`docs/road-layout.md`).
@@ -271,6 +287,7 @@
 - Each part is a pure function of the layout parts it comes from:
   - lanes ← their roadway
   - connections at a node ← its junction and the lanes ending at it
+  - conflicts at a node ← its connections
 
 ## Overlay
 
@@ -286,6 +303,8 @@
   → grow with zoom; the line stays a pixel wide.
 - A color of its own, not a part state (`docs/part-states.md`): the road's
   own gray would not show on it.
+- The connections at a junction are green or red instead, showing which
+  turns have green (`docs/junction-control.md`).
 
 ## Relationship to other modules
 

@@ -1,12 +1,14 @@
 import type { RoadLayout } from "../layout/RoadLayout";
 import type { RoadNetwork } from "../network/RoadNetwork";
 import type { NodeId, SectionId } from "../network/types";
+import { conflictsAmong } from "./conflicts";
 import { connectionsBetween, type Connection } from "./connection";
 import { lanesOf, type Lane, type LaneId } from "./lane";
 
 /**
- * Where cars drive on the network: the lanes along every section, and the
- * connections at every node. See `docs/lanes.md`, `LaneGraph`.
+ * Where cars drive on the network: the lanes along every section, the
+ * connections at every node, and which of those conflict. See
+ * `docs/lanes.md`, `LaneGraph`.
  *
  * Worked out as `RoadLayout` is: a part the first time it is asked for, then
  * kept, and all dropped when the network changes. `layout` must be the
@@ -18,6 +20,7 @@ import { lanesOf, type Lane, type LaneId } from "./lane";
 export class LaneGraph {
   private readonly lanes = new Map<SectionId, readonly Lane[]>();
   private readonly connections = new Map<NodeId, readonly Connection[]>();
+  private readonly conflicts = new Map<Connection, ReadonlySet<Connection>>();
   private cachedVersion = -1;
 
   constructor(
@@ -76,14 +79,33 @@ export class LaneGraph {
   }
 
   /**
+   * The connections a connection conflicts with (`conflictsAmong`). Throws
+   * for a connection from before the network last changed.
+   */
+  conflictsOf(connection: Connection): ReadonlySet<Connection> {
+    this.dropStaleCache();
+
+    let conflicts = this.conflicts.get(connection);
+    if (conflicts === undefined) {
+      const node = this.nodeAtExit(connection.incoming.id);
+      const atNode = conflictsAmong(this.connectionsAt(node));
+      for (const [each, others] of atNode) {
+        this.conflicts.set(each, others);
+      }
+      conflicts = atNode.get(connection);
+      if (conflicts === undefined) {
+        throw new Error("A connection from an older version of the network");
+      }
+    }
+    return conflicts;
+  }
+
+  /**
    * The connections leaving a lane's exit: those at the node it runs into
    * that start from it. Throws for a section the network does not know.
    */
   connectionsLeaving(lane: LaneId): Connection[] {
-    const section = this.network.getSection(lane.section);
-    // `+i` runs `from → to`, `−i` the other way.
-    const node = lane.index > 0 ? section.to : section.from;
-    return this.connectionsAt(node).filter(
+    return this.connectionsAt(this.nodeAtExit(lane)).filter(
       ({ incoming: { id } }) =>
         id.section === lane.section && id.index === lane.index,
     );
@@ -117,6 +139,13 @@ export class LaneGraph {
     );
   }
 
+  /** The node a lane runs into. */
+  nodeAtExit(lane: LaneId): NodeId {
+    const section = this.network.getSection(lane.section);
+    // `+i` runs `from → to`, `−i` the other way.
+    return lane.index > 0 ? section.to : section.from;
+  }
+
   /** Empties the cache if the network has changed since it was filled. */
   private dropStaleCache(): void {
     if (this.network.version === this.cachedVersion) {
@@ -125,6 +154,7 @@ export class LaneGraph {
 
     this.lanes.clear();
     this.connections.clear();
+    this.conflicts.clear();
     this.cachedVersion = this.network.version;
   }
 }

@@ -8,6 +8,7 @@ import { junctionBiarc } from "./junctionBiarc";
 import { junctionJoins } from "./junctionJoins";
 import { junctionPairs } from "./junctionPairs";
 import { junctionTessellation } from "./junctionTessellation";
+import { laneConflicts } from "./laneConflicts";
 import { laneConnectionShape } from "./laneConnectionShape";
 import { laneConnections } from "./laneConnections";
 import { roadMarkings } from "./roadMarkings";
@@ -31,6 +32,7 @@ const PICTURES: Record<string, () => string> = {
   "junction-joins.svg": junctionJoins,
   "junction-pairs.svg": junctionPairs,
   "junction-tessellation.svg": junctionTessellation,
+  "lane-conflicts.svg": laneConflicts,
   "lane-connection-shape.svg": laneConnectionShape,
   "lane-connections.svg": laneConnections,
   "roadway-tessellation.svg": roadwayTessellation,

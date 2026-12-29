@@ -434,6 +434,26 @@ The scene seen from any angle, in perspective, lit and shadowed.
 - [x] haze: a fog layer near the ground, in the sky's color
       (`docs/lighting.md`)
 
+### M17 — Junction control
+
+Junctions let cars through in groups, so queues can speed up and cars no
+longer drive through each other.
+
+- [x] design notes: `junction-control.md`, new; conflicts in `lanes.md`
+- [x] core: which connections conflict. With tests
+  - new picture: `lane-conflicts.svg`
+- [x] lights: green for the turns a lane's first cars want, red when no more
+      cars are coming, or after 8 s if another lane is waiting. With tests
+- [x] one controller per junction: cars check in when they get near, and out
+      when they have left. With tests
+  - new cars start with their whole body on their lane, never in a junction
+- [x] room after the junction: a car drives in only if the lane it drives to
+      has room for it. With tests
+- [x] lights, simpler: green only for the turn a lane's first car wants, 15 s
+      instead of 8, and only the longest-waiting lane holds others up. With
+      tests
+- [ ] lane overlay: a junction's connections in green or red
+
 ## Backlog
 
 Wanted, but not part of a milestone yet.

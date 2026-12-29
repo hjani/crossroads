@@ -172,6 +172,41 @@ describe("LaneGraph", () => {
     expect(() => graph.connectionsAt(road.from)).toThrow();
   });
 
+  it("gives the connections a connection conflicts with", () => {
+    // The T above: the stem leaves toward +z.
+    const network = new RoadNetwork();
+    const west = addStraight(network, vec(-20, 0), vec(0, 0));
+    const east = addStraight(network, west.to, vec(20, 0));
+    const stem = addStraight(network, west.to, vec(0, 20));
+    const graph = new LaneGraph(network, new RoadLayout(network));
+    const [straightOn] = graph
+      .connectionsLeaving({ section: west.id, index: 1 })
+      .filter((c) => c.turn === "straight");
+
+    // West to east: crossed by the stem's left turn, joined by its right one,
+    // and crossed by the left turn from the east into the stem.
+    const conflicts = Array.from(graph.conflictsOf(straightOn), (c) => [
+      c.incoming.id.section,
+      c.outgoing.id.section,
+    ]);
+    expect(conflicts).toHaveLength(3);
+    expect(conflicts).toContainEqual([stem.id, west.id]);
+    expect(conflicts).toContainEqual([stem.id, east.id]);
+    expect(conflicts).toContainEqual([east.id, stem.id]);
+  });
+
+  it("throws for the conflicts of a connection from before a change", () => {
+    const network = new RoadNetwork();
+    const west = addStraight(network, vec(-20, 0), vec(0, 0));
+    addStraight(network, west.to, vec(20, 0));
+    const graph = new LaneGraph(network, new RoadLayout(network));
+    const [before] = graph.connectionsAt(west.to);
+
+    addStraight(network, west.to, vec(0, 20));
+
+    expect(() => graph.conflictsOf(before)).toThrow();
+  });
+
   it("gives the connections leaving a lane, at the node it runs into", () => {
     // The T above: the stem leaves toward +z.
     const network = new RoadNetwork();

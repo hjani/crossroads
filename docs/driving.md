@@ -7,7 +7,7 @@
   ahead, and stops at its goal.
 - Where the car goes is its path's; how its body turns:
   `docs/vehicle.md`, Turning.
-- Out of scope for now: junction rules (`docs/traffic.md`, Scope).
+- When it may drive into a junction: `docs/junction-control.md`.
 
 ## Parameters
 
@@ -60,7 +60,7 @@
     `follow` stops exactly `s0` short of it.
 - → whatever the car ahead does, the car behind needs no more than `b`: it
   can't stop faster than dead.
-  - Not so for a car that wasn't ahead before: one turning in, one spawned
+  - Not so for a car that wasn't ahead before: one merging in, one spawned
     (Emergency).
 - At the limit behind a stopped car: the gap shrinks by `v·Δt` a step →
   `follow` falls by `b·Δt` → braking at exactly `b`.
@@ -72,11 +72,14 @@
 - A car further ahead than `s0 + v0²/2b` can't hold `follow` below `v0` →
   not looked for.
 - No car ahead → no limit.
+- A red light (`docs/junction-control.md`) works like a car standing at the
+  end of the lane: `g` is then the distance to the lane's end.
+  - With a car ahead too, the smaller `g` counts.
 
 ## Emergency
 
-- A car can appear inside the stopping distance: turning in from another
-  road, spawned (`docs/traffic.md`).
+- A car can appear inside the stopping distance: merging from another lane
+  where there are no lights, or spawned (`docs/traffic.md`).
   - → `follow` falls faster than braking at `b` can keep up with.
 - The speed falls by at most `b_max·Δt` a step: hard braking, not an instant
   stop.

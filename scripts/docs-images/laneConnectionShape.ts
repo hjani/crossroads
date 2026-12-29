@@ -65,7 +65,8 @@ const STYLE = `${LAYOUT_STYLE}
   .helper { fill: none; stroke: ${MUTED}; stroke-width: 1px; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
   .size { fill: none; stroke: ${SIZE}; stroke-width: 1.2px; vector-effect: non-scaling-stroke; }`;
 
-const ARROW = `<defs><marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="1.6" markerHeight="1.6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/></marker></defs>`;
+/** The arrowhead at the end of a `.lane`. */
+export const ARROW = `<defs><marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="1.6" markerHeight="1.6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/></marker></defs>`;
 
 /** One panel: a title, the ground it shows, and a caption under it. */
 interface Panel {
@@ -428,7 +429,7 @@ interface LaneJunction {
 }
 
 /** Straight roads round a node (`roadsAround`), laid out, with their lanes. */
-function laneJunction(
+export function laneJunction(
   roads: readonly { degrees: number; profile: RoadProfile }[],
   length: number,
 ): LaneJunction {
@@ -438,7 +439,7 @@ function laneJunction(
 }
 
 /** The road surface and every lane on it, an arrowhead at each exit. */
-function surfaceOf({ layout, graph, node }: LaneJunction): string {
+export function surfaceOf({ layout, graph, node }: LaneJunction): string {
   let ground =
     roadwayShapes(layout) + junctionShape(layout.junctionAt(node).outline());
   for (const { centerline } of graph.allLanes()) {
@@ -449,7 +450,7 @@ function surfaceOf({ layout, graph, node }: LaneJunction): string {
 }
 
 /** The connections at the node from section `from` into section `to`. */
-function connectionsFrom(
+export function connectionsFrom(
   { graph, node }: LaneJunction,
   from: SectionId,
   to: SectionId,
@@ -478,7 +479,7 @@ function turnMarks(
 }
 
 /** Lines end to end as one polyline of class `cls`. */
-function piecesPath(pieces: readonly Line[], cls: string): string {
+export function piecesPath(pieces: readonly Line[], cls: string): string {
   const points = pieces.flatMap(({ from, to, geometry }, index) =>
     // Each piece after the first starts where the one before ends.
     polylineBetween(from, to, geometry).slice(index === 0 ? 0 : 1),
@@ -639,7 +640,7 @@ function measure(
 }
 
 /** Text at `(x, z)` on a `zDownPanel`, `size` meters high. */
-function label(
+export function label(
   at: Vec2,
   text: string,
   size: number,

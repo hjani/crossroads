@@ -7,7 +7,7 @@ import { followingReach, MINIMUM_GAP, stoppingGap } from "./driving";
 import type { Vehicle } from "./vehicle";
 
 /** A car in one queue, and which of its path's parts the queue is for. */
-interface QueueEntry {
+export interface QueueEntry {
   readonly car: Vehicle;
   /** Index into the car's `path.parts`. */
   readonly part: number;
@@ -77,6 +77,19 @@ export class TrafficQueues {
     for (let part = car.rearPartIndex; part <= car.frontPartIndex; part++) {
       this.leave(car, part);
     }
+  }
+
+  /** The lanes and connections with a car on them, in no particular order. */
+  occupied(): Iterable<Lane | Connection> {
+    return this.queues.keys();
+  }
+
+  /**
+   * The cars on a lane or connection, front first, those with only a part of
+   * their body on it included; empty with none.
+   */
+  carsOn(laneOrConnection: Lane | Connection): readonly QueueEntry[] {
+    return this.queues.get(laneOrConnection) ?? [];
   }
 
   /**

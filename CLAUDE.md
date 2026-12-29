@@ -40,8 +40,9 @@ in the browser.
       across junctions (`docs/lanes.md`).
     - `routing/` — routes over the network: which sections to drive, and
       which way (`docs/routing.md`).
-    - `traffic/` — cars driving the network: the path a route gives, and
-      cars moving along it (`docs/traffic.md`).
+    - `traffic/` — cars driving the network: the path a route gives, cars
+      moving along it (`docs/traffic.md`), and the lights at junctions
+      (`docs/junction-control.md`).
     - `simulation/` — apart from the layers above: the fixed-step clock that
       steps them (`docs/simulation.md`). Imports none of them, none imports
       it.

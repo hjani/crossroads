@@ -1,18 +1,20 @@
 import type { LaneGraph } from "../lanes/LaneGraph";
 import type { RoadNetwork } from "../network/RoadNetwork";
 import type { Meters, Seconds } from "../units";
+import { Junctions } from "./Junctions";
 import { TrafficQueues } from "./TrafficQueues";
 import type { Vehicle } from "./vehicle";
 
 /**
  * The cars on the network, as a simulation component (`docs/simulation.md`):
- * each step moves every car, keeping its queues up to date, then removes
- * those arrived and those whose path the network has changed under. See
- * `docs/traffic.md`.
+ * each step removes those whose path the network has changed under, changes
+ * the lights at junctions, and moves every car, keeping its queues up to
+ * date. See `docs/traffic.md`.
  */
 export class Traffic {
   private cars: Vehicle[] = [];
   private readonly queues: TrafficQueues;
+  private readonly junctions: Junctions;
 
   /**
    * `laneGraph` must be the network's own, and every car's path built from
@@ -23,6 +25,7 @@ export class Traffic {
     laneGraph: LaneGraph,
   ) {
     this.queues = new TrafficQueues(laneGraph);
+    this.junctions = new Junctions(network, laneGraph, this.queues);
   }
 
   /** The cars driving now. */
@@ -30,7 +33,10 @@ export class Traffic {
     return this.cars;
   }
 
-  /** Adds a car, wherever it is: see `hasRoomFor` first. */
+  /**
+   * Adds a car, wherever it is on its first lane: see `hasRoomFor` first. Not
+   * with its nose in a junction: the lights there wouldn't know of it.
+   */
   add(vehicle: Vehicle): void {
     this.cars.push(vehicle);
     this.queues.add(vehicle);
@@ -55,8 +61,8 @@ export class Traffic {
   }
 
   /**
-   * `dt` seconds on: every car moved, then those arrived or out of date
-   * removed (`docs/traffic.md`, Queues).
+   * `dt` seconds on: the cars out of date removed, the lights changed, every
+   * car moved, then those arrived removed (`docs/traffic.md`, Queues).
    *
    * Every speed is set from the gaps before any car moves → the result
    * doesn't depend on the order of the cars. The queues follow once every
@@ -64,23 +70,36 @@ export class Traffic {
    * they are now.
    */
   step(dt: Seconds): void {
+    const version = this.network.version;
+    this.removeCars((car) => car.version !== version);
+
+    this.junctions.step(dt);
     for (const car of this.cars) {
-      car.updateSpeed(dt, this.queues.gapAhead(car));
+      const gap = Math.min(
+        this.queues.gapAhead(car),
+        this.junctions.gapToRed(car),
+      );
+      car.updateSpeed(dt, gap);
     }
     for (const car of this.cars) {
       car.move(dt);
     }
     for (const car of this.cars) {
       this.queues.moved(car);
+      this.junctions.moved(car);
     }
 
-    const version = this.network.version;
+    this.removeCars((car) => car.arrived);
+  }
+
+  private removeCars(isGone: (car: Vehicle) => boolean): void {
     const staying: Vehicle[] = [];
     for (const car of this.cars) {
-      if (!car.arrived && car.version === version) {
-        staying.push(car);
-      } else {
+      if (isGone(car)) {
         this.queues.remove(car);
+        this.junctions.remove(car);
+      } else {
+        staying.push(car);
       }
     }
     this.cars = staying;

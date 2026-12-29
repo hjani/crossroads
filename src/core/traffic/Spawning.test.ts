@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { lineLength } from "../geometry/lineGeometry";
 import type { Vec2 } from "../geometry/point";
 import { LaneGraph } from "../lanes/LaneGraph";
 import { RoadLayout } from "../layout/RoadLayout";
@@ -65,6 +66,36 @@ describe("Spawning", () => {
     stepTimes(spawning, 3);
 
     expect(traffic.vehicles).toHaveLength(0);
+  });
+
+  it("starts every car with its whole body on its lane", () => {
+    const { traffic, spawning } = spawningOn(ring(), 200, 1);
+    stepTimes(spawning, 200);
+
+    const cars = [...traffic.vehicles, ...spawning.waiting];
+    expect(cars.length).toBeGreaterThan(100);
+    for (const car of cars) {
+      const { laneOrConnection: lane, offset } = car.path.parts[0];
+      if ("incoming" in lane) {
+        throw new Error("A car starting on a connection");
+      }
+      const { from, to, geometry } = lane.centerline;
+      const toExit =
+        lineLength(from, to, geometry) - offset - car.frontAlongPath;
+      expect(offset + car.rearAlongPath).toBeGreaterThan(-1e-9);
+      expect(toExit).toBeGreaterThan(MINIMUM_GAP - 1e-9);
+    }
+  });
+
+  it("makes no car on a lane too short for one", () => {
+    const network = new RoadNetwork();
+    addStraight(network, vec(0, 0), vec(5, 0));
+    const { traffic, spawning } = spawningOn(network, 3, 1);
+
+    stepTimes(spawning, 50);
+
+    expect(traffic.vehicles).toHaveLength(0);
+    expect(spawning.waiting).toHaveLength(0);
   });
 
   /**

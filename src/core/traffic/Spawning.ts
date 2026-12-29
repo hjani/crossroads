@@ -1,12 +1,17 @@
+import { lineLength } from "../geometry/lineGeometry";
+import type { Lane } from "../lanes/lane";
 import type { LaneGraph } from "../lanes/LaneGraph";
 import type { RoadNetwork } from "../network/RoadNetwork";
 import type { Section, SectionLocation } from "../network/types";
 import { seededRandom } from "../random";
 import { findRouteBetweenLocations } from "../routing/route";
+import type { Meters } from "../units";
+import { MINIMUM_GAP } from "./driving";
 import { laneRouteOf } from "./laneRoute";
 import { pathOf } from "./path";
 import type { Traffic } from "./Traffic";
 import { Vehicle } from "./vehicle";
+import { CAR, type VehicleType } from "./vehicleType";
 
 /**
  * Keeps `count` cars on the network or waiting to enter it, as a simulation
@@ -68,8 +73,10 @@ export class Spawning {
   }
 
   /**
-   * A car from a random place to another; null where the two don't connect,
-   * or are one place: the next step tries again, from new places.
+   * A car from a random place to another, its start moved to where its whole
+   * body is on its lane (`startOnLane`). Null where there is no such place,
+   * the two don't connect, or the goal isn't ahead of the start: the next
+   * step tries again, from new places.
    */
   private newCar(): Vehicle | null {
     const start = this.randomLocation();
@@ -81,10 +88,18 @@ export class Spawning {
     if (route === null) {
       return null;
     }
-    const path = pathOf(
-      laneRouteOf(this.network, this.laneGraph, route, this.random),
+    const laneRoute = laneRouteOf(
+      this.network,
+      this.laneGraph,
+      route,
+      this.random,
     );
-    return path.lines.length === 0 ? null : new Vehicle(path);
+    const laneStart = startOnLane(laneRoute.lanes[0], laneRoute.start, CAR);
+    if (laneStart === null) {
+      return null;
+    }
+    const path = pathOf({ ...laneRoute, start: laneStart });
+    return path.lines.length === 0 ? null : new Vehicle(path, CAR);
   }
 
   /**
@@ -112,4 +127,21 @@ export class Spawning {
     // Rounding in the subtractions can leave `r` a hair past the last end.
     return last === null ? null : { section: last.id, s: last.length };
   }
+}
+
+/**
+ * The place nearest `start` where a car has its whole body on `lane`, and its
+ * front bumper at least `s0` before the exit; null on a lane too short for
+ * that. Both places are the front axle's, in meters from the lane's entry.
+ */
+function startOnLane(
+  lane: Lane,
+  start: Meters,
+  type: VehicleType,
+): Meters | null {
+  const { from, to, geometry } = lane.centerline;
+  const length = lineLength(from, to, geometry);
+  const first = type.wheelbase + type.rearOverhang;
+  const last = length - MINIMUM_GAP - type.frontOverhang;
+  return first > last ? null : Math.min(Math.max(start, first), last);
 }
