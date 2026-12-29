@@ -15,7 +15,8 @@
   - `L` = wheelbase, front axle to rear axle.
   - `o_f` = front overhang, front axle to front bumper.
   - `o_r` = rear overhang, rear axle to rear bumper.
-    - → length `o_r + L + o_f`.
+  - Length, bumper to bumper: `o_r + L + o_f`, kept too, for what needs only
+    the whole.
   - Width.
   - No height: core is the ground plane; the model has one.
 - Driving (`docs/driving.md`):

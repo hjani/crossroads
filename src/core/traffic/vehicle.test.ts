@@ -34,9 +34,10 @@ function pathOfLines(...lines: PrimitiveLine[]): Path {
  * a circle of radius 5 the rear axle settles on `√(5² − 3²)` = 4.
  */
 const TYPE: VehicleType = {
+  length: 5,
+  width: 2,
   frontOverhang: 1,
   rearOverhang: 1,
-  width: 2,
   cruiseSpeed: 10,
   acceleration: 1,
   deceleration: 2,

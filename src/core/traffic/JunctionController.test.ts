@@ -61,7 +61,7 @@ function cross() {
    */
   const fillEastRoad = (length: Meters): void => {
     const wheelbase = length - CAR.frontOverhang - CAR.rearOverhang;
-    const truck = { ...CAR, wheelbase, acceleration: 0 };
+    const truck = { ...CAR, length, wheelbase, acceleration: 0 };
     addBetween(at("east", 94), at("east", 95), truck);
   };
   return { network, add, fillEastRoad, ...rest };

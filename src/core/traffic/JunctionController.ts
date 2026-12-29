@@ -332,14 +332,10 @@ function isCloseToLaneEnd(entry: CheckedInCar): boolean {
  * has checked in before the car ahead leaves the lane.
  */
 function checkInDistance(type: VehicleType): Meters {
-  return followingReach(type) + bodyLength(type) + CLEARING_MARGIN;
+  return followingReach(type) + type.length + CLEARING_MARGIN;
 }
 
 /** What a car takes up in a standing queue: its body, and `s0` ahead of it. */
 function standingLength(type: VehicleType): Meters {
-  return bodyLength(type) + MINIMUM_GAP;
-}
-
-function bodyLength(type: VehicleType): Meters {
-  return type.frontOverhang + type.wheelbase + type.rearOverhang;
+  return type.length + MINIMUM_GAP;
 }
