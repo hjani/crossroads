@@ -30,8 +30,7 @@ export interface VehicleType {
 }
 
 /**
- * A compact car's size and wheelbase, driven at a town's 50 km/h,
- * comfortable rather than sporty; full braking as on dry asphalt.
+ * A compact car's size and wheelbase, driven at a town's 50 km/h.
  */
 export const CAR: VehicleType = {
   length: 3.57,
@@ -43,5 +42,5 @@ export const CAR: VehicleType = {
   acceleration: 3,
   deceleration: 4,
   emergencyDeceleration: 8,
-  lateralAcceleration: 2.5,
+  lateralAcceleration: 4,
 };
