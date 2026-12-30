@@ -169,10 +169,16 @@ steps:
      middles, it takes the one nearer the centerline. The lanes of a narrower
      road also start at the centerline, so the inner lanes line up and cars
      don't have to move sideways.
-3. **Shared lanes.** A group that has fewer lanes than its `d` also gets one
-   lane of a group next to it.
-   - Straight goes first, and takes a lane of a turn group. If there are two, it
-     takes the one on the left.
+3. **Shared lanes.** A group that has fewer lanes than its `d` also gets a lane
+   of a group next to it.
+   - Straight goes first, and takes a lane of the left group. If it still has
+     fewer than its `d`, or there is no left group, it takes one of the right
+     group.
+     - Most cars go straight on. If straight shared only one lane, a road with
+       two lanes would send them all through that one, and the other would be
+       nearly empty.
+     - The price is that a car turning right can be held up by one going
+       straight on.
    - A turn group takes one of straight's own lanes, but not if straight already
      shares a lane of that turn group. Otherwise there would be two lanes that
      both go left and straight, and the left turn of one would cross the
@@ -198,6 +204,7 @@ Examples, where left, straight and right are the lanes of the roads there:
 | `n_A` | left | straight | right | Result | Why |
 | --- | --- | --- | --- | --- | --- |
 | 2 | 2 | 1 | 2 | 1: left + straight, 2: right | Straight has no own lane, so it shares lane 1. |
+| 2 | 1 | 2 | 1 | 1: left + straight, 2: straight + right | Straight has no own lane but wants two, so it shares both. |
 | 3 | 1 | 2 | 1 | 1: left + straight, 2: straight, 3: right | Straight has one own lane but wants two, so it shares lane 1. |
 | 3 | 2 | 1 | 2 | 1: left, 2: left + straight, 3: right | Both turns want to share lane 2, and left gets it. |
 | 3 | 1 | – | 1 | 1: left, 2: right, 3: right | A T. Lane 2 is in no window, so it follows lane 3. |

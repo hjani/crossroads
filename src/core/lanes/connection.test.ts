@@ -212,7 +212,7 @@ describe("connectionsBetween", () => {
     ]);
   });
 
-  it("splits a 2-lane cross: left and straight on lane 1, right on lane 2", () => {
+  it("splits a 2-lane cross: left on lane 1, right on lane 2, straight on both", () => {
     // From A: B straight on, C to the right, D to the left.
     const connections = connect(
       road(A, 180, 2),
@@ -222,12 +222,14 @@ describe("connectionsBetween", () => {
     );
 
     expect(connections).toHaveLength(24);
-    const lane1Split = [
+    expect(pairs(connections, A, D)).toEqual([
       [1, 1],
       [1, 2],
-    ];
-    expect(pairs(connections, A, D)).toEqual(lane1Split);
-    expect(pairs(connections, A, B)).toEqual(lane1Split);
+    ]);
+    expect(pairs(connections, A, B)).toEqual([
+      [1, 1],
+      [2, 2],
+    ]);
     expect(pairs(connections, A, C)).toEqual([
       [2, 1],
       [2, 2],

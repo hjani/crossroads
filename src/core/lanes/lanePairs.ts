@@ -158,8 +158,8 @@ interface Window {
  *   - `r ≥ w_L + w_R` → each its `w`; what's left over stays in no window
  * - left from lane 1, right ending on lane `n`, the straight in the middle
  *   of the lanes between, a tie toward the centerline
- * - a window short of its `d` shares one lane next to it:
- *   - the straight: a turn's lane, left before right
+ * - a window short of its `d` shares lanes next to it:
+ *   - the straight: the left turn's lane, then the right turn's if still short
  *   - a turn: the straight's own lane on its side, if it has one and isn't
  *     sharing this turn's; a single own lane wanted by both → left
  *     - both ways → each lane left and straight: one's left crosses the
@@ -193,9 +193,9 @@ function groupWindows(
   const ownRight = (hasRight ? 1 : 0) + xRight;
   const straightStart = ownLeft + Math.floor((n - ownLeft - ownRight - c) / 2);
 
-  const straightShares = c < dStraight && t > 0;
-  const straightSharesLeft = straightShares && hasLeft;
-  const straightSharesRight = straightShares && !hasLeft;
+  const straightShort = dStraight - c;
+  const straightSharesLeft = hasLeft && straightShort >= 1;
+  const straightSharesRight = hasRight && straightShort >= (hasLeft ? 2 : 1);
   const leftShares = ownLeft < dLeft && c > 0 && !straightSharesLeft;
   const rightShares =
     ownRight < dRight &&
@@ -208,7 +208,7 @@ function groupWindows(
     left: { start: 0, size: ownLeft + plusOne(leftShares) },
     straight: {
       start: straightStart - plusOne(straightSharesLeft),
-      size: c + plusOne(straightShares),
+      size: c + plusOne(straightSharesLeft) + plusOne(straightSharesRight),
     },
     right: {
       start: n - ownRight - plusOne(rightShares),

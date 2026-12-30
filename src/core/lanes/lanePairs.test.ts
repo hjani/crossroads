@@ -87,6 +87,17 @@ describe("junctionPairs", () => {
     ]);
   });
 
+  it("shares both turns' lanes with a straight short of two", () => {
+    expect(junctionPairs(2, [left(1), straight(2), right(1)])).toEqual([
+      [[1, 1]],
+      [
+        [1, 1],
+        [2, 2],
+      ],
+      [[2, 1]],
+    ]);
+  });
+
   it("goes straight on from the side with no turn", () => {
     expect(junctionPairs(3, [straight(2), right(2)])).toEqual([
       [
