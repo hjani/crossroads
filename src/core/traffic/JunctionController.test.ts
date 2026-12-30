@@ -246,6 +246,66 @@ describe("JunctionController", () => {
     expect([longest, second].some(hasDrivenIn)).toBe(false);
   });
 
+  it("lets a lane join a green that the longest waiting one waits for", () => {
+    const { traffic, add, runUntil } = cross();
+    for (let i = 0; i < 10; i++) {
+      add("west", 8 + 6 * i, "east");
+    }
+    traffic.step(DT);
+    const longest = add("south", 8, "north");
+    traffic.step(DT);
+
+    // Conflicts with the longest waiting car's turn, but not with the green.
+    const oncoming = add("east", 60, "west");
+    const undisturbed = new Vehicle(oncoming.path);
+    runUntil(
+      () => hasDrivenIn(oncoming),
+      30,
+      () => {
+        undisturbed.step(DT);
+        expect(oncoming.speed).toBe(undisturbed.speed);
+      },
+    );
+    expect(hasDrivenIn(longest)).toBe(false);
+  });
+
+  // A queue from the west goes east, a car from the south waits for it. After
+  // 8 s a queue comes from the east, its cars going west: in the way of the
+  // waiting car, but not of the first queue.
+  it.each([
+    { how: "starting", waitingTo: "north", firstTo: "west" },
+    // The first car to the north is in nobody's way: a green of its own, which
+    // then changes for the cars behind it.
+    { how: "changing its turn", waitingTo: "west", firstTo: "north" },
+  ] as const)(
+    "ends a green that joins by $how together with the one it joined",
+    ({ waitingTo, firstTo }) => {
+      const { traffic, add, runUntil } = cross();
+      const queue = (from: Direction, targets: Direction[]): Vehicle[] =>
+        targets.map((to, i) => add(from, 8 + 6 * i, to));
+      queue("west", Array<Direction>(15).fill("east"));
+      traffic.step(DT);
+      const waiting = add("south", 8, waitingTo);
+
+      let time = 0;
+      const count = () => {
+        time += DT;
+      };
+      const joinsAfter = 8;
+      runUntil(() => time >= joinsAfter, 30, count);
+      const [, ...joining] = queue("east", [
+        firstTo,
+        ...Array<Direction>(14).fill("west"),
+      ]);
+      runUntil(() => hasDrivenIn(waiting), 60, count);
+
+      expect(joining.some(hasDrivenIn)).toBe(true);
+      expect(joining.every(hasDrivenIn)).toBe(false);
+      // With 15 s of its own, the green that joined would last at least this.
+      expect(time).toBeLessThan(joinsAfter + MINIMUM_GREEN);
+    },
+  );
+
   it("keeps conflicting cars apart in heavy traffic, braking at b", () => {
     const { laneGraph, traffic, add, runUntil } = cross();
     const random = seededRandom(1);

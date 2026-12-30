@@ -25,7 +25,10 @@ const CLEARING_MARGIN: Meters = 2;
 interface Green {
   /** The turn it is green for: the one its lane's first car wants. */
   turn: Connection;
-  /** How long it has been green, whatever the turn. */
+  /**
+   * How long it has been green, whatever the turn; if it joined another
+   * green, counted from the start of that one (`secondsToStartAt`).
+   */
   seconds: number;
 }
 
@@ -137,7 +140,11 @@ export class JunctionController {
     }
   }
 
-  /** Changes a green to the turn its lane's first car wants, if it is free. */
+  /**
+   * Changes a green to the turn its lane's first car wants, if it is free. A
+   * change to a turn that blocks the held one is a join too, so it never gives
+   * the green more time.
+   */
   private followFirstCar(green: Green, lane: Lane): void {
     const first = this.firstCarOf(lane);
     if (
@@ -145,15 +152,20 @@ export class JunctionController {
       first.turn !== green.turn &&
       !this.isBlocked(first.turn)
     ) {
+      green.seconds = Math.max(
+        green.seconds,
+        this.secondsToStartAt(first.turn, this.longestWaitingTurn()),
+      );
       green.turn = first.turn;
     }
   }
 
   /**
    * The lane that has waited longest, if it has to go on waiting, holds the
-   * turn of its first car: no lane after it gets green for a turn that
-   * conflicts. Otherwise a light that just turned red for it could turn green
-   * again before the junction is empty.
+   * turn of its first car: a lane after it gets green for a turn that
+   * conflicts only by joining a green the held turn has to wait for anyway.
+   * Otherwise a light that just turned red for it could turn green again
+   * before the junction is empty.
    *
    * A lane whose first car has no room after the junction holds nothing, but
    * keeps its place.
@@ -166,13 +178,45 @@ export class JunctionController {
       if (first === undefined) {
         continue;
       }
-      if (this.isBlocked(first.turn, held)) {
+      if (this.isBlocked(first.turn)) {
         held ??= first.turn;
-      } else {
-        this.greens.set(lane, { turn: first.turn, seconds: 0 });
+        continue;
+      }
+      const seconds = this.secondsToStartAt(first.turn, held);
+      if (seconds < MINIMUM_GREEN) {
+        this.greens.set(lane, { turn: first.turn, seconds });
         this.waiting.delete(lane);
       }
     }
+  }
+
+  /**
+   * How long a green for `turn` counts as green already when it starts, so
+   * that the `held` turn never waits longer because of it:
+   *
+   * - no conflict with the held turn: 0
+   * - else it joins the newest green that blocks the held turn, the one that
+   *   turn has to wait for longest, and takes over its time
+   * - no such green: `Infinity`, there is nothing to join
+   */
+  private secondsToStartAt(
+    turn: Connection,
+    held: Connection | undefined,
+  ): Seconds {
+    if (held === undefined) {
+      return 0;
+    }
+    const conflicts = this.laneGraph.conflictsOf(held);
+    if (!conflicts.has(turn)) {
+      return 0;
+    }
+    let least = Infinity;
+    for (const green of this.greens.values()) {
+      if (conflicts.has(green.turn)) {
+        least = Math.min(least, green.seconds);
+      }
+    }
+    return least;
   }
 
   /**
@@ -211,15 +255,26 @@ export class JunctionController {
     );
   }
 
-  /** Leaves out the lanes whose first car has no room after the junction. */
   private blocksLongestWaiting(green: Green): boolean {
+    const longest = this.longestWaitingTurn();
+    return (
+      longest !== undefined &&
+      this.laneGraph.conflictsOf(longest).has(green.turn)
+    );
+  }
+
+  /**
+   * The turn the first car of the longest waiting lane wants. Leaves out the
+   * lanes whose first car has no room after the junction.
+   */
+  private longestWaitingTurn(): Connection | undefined {
     for (const lane of this.waiting) {
       const first = this.firstCarWithRoom(lane);
       if (first !== undefined) {
-        return this.laneGraph.conflictsOf(first.turn).has(green.turn);
+        return first.turn;
       }
     }
-    return false;
+    return undefined;
   }
 
   /** A lane that was waiting already keeps its place. */
@@ -247,14 +302,13 @@ export class JunctionController {
   }
 
   /**
-   * Whether a conflicting turn is `held` for another lane, has green, or has
-   * a car cleared for it: on its way there, or driving on it.
+   * Whether a conflicting turn has green, or has a car cleared for it: on its
+   * way there, or driving on it.
    */
-  private isBlocked(turn: Connection, held?: Connection): boolean {
+  private isBlocked(turn: Connection): boolean {
     for (const other of this.laneGraph.conflictsOf(turn)) {
       const cars = this.checkedIn.get(other.incoming) ?? [];
       if (
-        other === held ||
         this.greens.get(other.incoming)?.turn === other ||
         cars.some((each) => each.cleared && each.turn === other)
       ) {

@@ -117,7 +117,9 @@
 - When the first car is cleared, the car behind it becomes the first car. If
   it wants another turn, the green changes to that turn, unless it is
   blocked.
-- It is still the same green: its time goes on.
+- It is still the same green: its time goes on. It can only get less time, if
+  the new turn is in the way of the lane that has waited longest (see Nobody
+  waits forever).
 
 ### When a light turns red
 
@@ -134,9 +136,20 @@
 - Without an extra rule, two lanes that don't conflict could keep taking
   turns, and a third lane that conflicts with both would never get green.
 - So the lane that has waited longest holds the turn of its first car: no
-  other light turns green for a turn that conflicts with it.
-  - A light that is green already may still change to such a turn, until its
-    15 seconds are over.
+  other light turns green for a turn that conflicts with it, and no green
+  changes to one.
+- There is one exception: a light may **join** a green that blocks the held
+  turn, until the 15 seconds of that green are over.
+  - The held turn has to wait for that green anyway. Without joining, often only
+    one of two lanes that go straight on side by side would get green.
+  - The 15 seconds of the light that joins count from the start of that green,
+    so both are over at the same time. Otherwise two lanes could keep joining
+    each other, and the held turn would never get green.
+  - If several greens block the held turn, the newest one counts, because the
+    held turn has to wait for all of them.
+  - A green that changes to a turn that conflicts with the held one joins in
+    the same way. If its own 15 seconds are over sooner, it keeps those. If
+    there is no green to join, it turns red.
 - Only this one lane holds a turn. If every waiting lane did, they would keep
   each other out of a junction that is partly free.
 - Every lane that goes on waiting becomes the one that has waited longest.
