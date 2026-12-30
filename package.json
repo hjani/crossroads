@@ -12,14 +12,14 @@
     "docs:images": "rolldown scripts/docs-images/main.ts --file node_modules/.cache/docs-images.mjs --format esm --platform node && node node_modules/.cache/docs-images.mjs"
   },
   "devDependencies": {
-    "@types/node": "^24.19.1",
-    "@types/three": "^0.187.0",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
     "prettier": "^3.9.6",
     "typescript": "^7.0.2",
     "vite": "^8.2.2",
-    "vitest": "^4.1.11"
+    "vitest": "^5.1.2"
   },
   "dependencies": {
-    "three": "^0.187.0"
+    "three": "^0.188.0"
   }
 }
