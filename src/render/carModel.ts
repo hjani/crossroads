@@ -31,7 +31,7 @@ export class CarModel {
   constructor(
     readonly body: THREE.BufferGeometry,
     readonly frontWheels: readonly CarWheel[],
-    readonly material: THREE.MeshStandardMaterial,
+    readonly material: THREE.MeshLambertMaterial,
   ) {}
 
   /** Releases the GPU buffers and the texture. Unusable after. */
@@ -76,19 +76,27 @@ export async function loadCarModel(spec: CarModelSpec): Promise<CarModel> {
   });
 
   const meshes = meshesUnder(scene);
-  const material = meshes[0].material;
+  const loaded = meshes[0].material;
   if (
-    !(material instanceof THREE.MeshStandardMaterial) ||
-    meshes.some((mesh) => mesh.material !== material)
+    !(loaded instanceof THREE.MeshStandardMaterial) ||
+    meshes.some((mesh) => mesh.material !== loaded)
   ) {
     throw new Error(`Car model ${spec.url} should have one material`);
   }
-  // Kenney's models are double-sided, and a double-sided material casts with
-  // both sides: a face turned to the sun then shades itself in stripes. Cast
-  // with the back faces only: the far side of the body.
-  material.shadowSide = THREE.BackSide;
-  // The loaded geometries are copied into the merged ones; the material is
-  // kept as it is.
+  // glTF has no matte material, only a physically based one: more shading
+  // work, for metal and gloss the cars don't have.
+  const material = new THREE.MeshLambertMaterial({
+    color: loaded.color,
+    map: loaded.map,
+    side: loaded.side,
+    // Kenney's models are double-sided, and a double-sided material casts
+    // with both sides: a face turned to the sun then shades itself in
+    // stripes. Cast with the back faces only: the far side of the body.
+    shadowSide: THREE.BackSide,
+  });
+  // Copied into the merged geometries and the matte material, which takes
+  // over the texture.
+  loaded.dispose();
   for (const mesh of meshes) {
     mesh.geometry.dispose();
   }

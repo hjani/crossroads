@@ -256,8 +256,8 @@
   and turned to its heading.
   - The model is scaled by a constant factor to its real size.
   - It is placed so that its wheels are on the car's axles.
-- The model has its own material, and the lights of the scene light it
-  (`docs/lighting.md`).
+- The cars are matte, like the roads and the ground: only the texture comes
+  from the model. The lights of the scene light them (`docs/lighting.md`).
 - The front wheels turn by the steering angle `δ` around their pivot
   (`docs/vehicle.md`, Steering).
 - All cars together take three draw calls, using instanced meshes: one for the
